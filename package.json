@@ -1,0 +1,23 @@
+{
+  "name": "devdna-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DevDNA — Your Entire Developer Identity, Encoded Like a Genome.",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n SHARED,SERVER,CLIENT -c magenta,cyan,green \"npm run dev -w shared\" \"npm run dev -w server\" \"npm run dev -w client\"",
+    "dev:client": "npm run dev -w client",
+    "dev:server": "npm run dev -w server",
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
+    "test": "npm run test -w shared",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}

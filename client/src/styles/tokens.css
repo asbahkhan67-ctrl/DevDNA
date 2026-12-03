@@ -1,0 +1,47 @@
+:root {
+  /* Core Surfaces — Bioluminescent Genome Lab */
+  --bg: #050510;
+  --surface: #0d0e1b;
+  --surface-elevated: #15172a;
+  --surface-glass: rgba(13, 14, 27, 0.72);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  /* Typography */
+  --text: #f0f2fa;
+  --text-muted: #98a0be;
+  --text-subtle: #6b7394;
+
+  /* Signature DNA Brand Accents */
+  --primary: #8b5cf6;
+  --primary-bright: #a78bfa;
+  --accent: #22d3ee;
+  --plasma: #f472b6;
+  --success: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+
+  /* 6-Gene Semantic Colors */
+  --gene-pci: #8b5cf6;
+  --gene-lvs: #22d3ee;
+  --gene-collab: #34d399;
+  --gene-consistency: #fbbf24;
+  --gene-diversity: #f472b6;
+  --gene-impact: #60a5fa;
+
+  /* Rarity Tier Colors */
+  --rarity-common: #a1a1aa;
+  --rarity-uncommon: #4ade80;
+  --rarity-rare: #60a5fa;
+  --rarity-epic: #c084fc;
+  --rarity-legendary: #fb923c;
+
+  /* Gradients & Glows */
+  --gradient-dna: linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%);
+  --gradient-plasma: linear-gradient(135deg, #8b5cf6 0%, #f472b6 50%, #22d3ee 100%);
+  --glow-primary: 0 0 0 1px rgba(139, 92, 246, 0.35), 0 0 36px -10px rgba(139, 92, 246, 0.45);
+  --glow-accent: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 0 36px -10px rgba(34, 211, 238, 0.45);
+
+  /* Motion */
+  --ease-lab: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
