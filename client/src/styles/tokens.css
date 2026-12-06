@@ -1,46 +1,51 @@
 :root {
-  /* Core Surfaces — Bioluminescent Genome Lab */
-  --bg: #050510;
-  --surface: #0d0e1b;
-  --surface-elevated: #15172a;
-  --surface-glass: rgba(13, 14, 27, 0.72);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  /* Core Surfaces — Obsidian Precision Lab (Matched to DNA structure.mp4 + Sign up 2.mp4) */
+  --bg: #030712;
+  --bg-deep: #02050d;
+  --surface: #080f1f;
+  --surface-elevated: #0e1830;
+  --surface-glass: rgba(8, 14, 28, 0.76);
+  --border: rgba(148, 197, 255, 0.11);
+  --border-strong: rgba(148, 197, 255, 0.24);
 
   /* Typography */
-  --text: #f0f2fa;
-  --text-muted: #98a0be;
-  --text-subtle: #6b7394;
+  --text: #f3f6fc;
+  --text-muted: #93a3c0;
+  --text-subtle: #647494;
 
-  /* Signature DNA Brand Accents */
-  --primary: #8b5cf6;
-  --primary-bright: #a78bfa;
-  --accent: #22d3ee;
-  --plasma: #f472b6;
+  /* Signature Obsidian-Sapphire-Gold Brand Accents */
+  --primary: #3b82f6;
+  --primary-bright: #60a5fa;
+  --accent: #38bdf8;
+  --gold: #f59e0b;
+  --gold-bright: #fbbf24;
+  --plasma: #f59e0b;
   --success: #34d399;
   --warn: #fbbf24;
   --danger: #f87171;
 
-  /* 6-Gene Semantic Colors */
-  --gene-pci: #8b5cf6;
-  --gene-lvs: #22d3ee;
+  /* 6-Gene Semantic Colors (Razor-Sharp Contrast on #030712) */
+  --gene-pci: #3b82f6;
+  --gene-lvs: #38bdf8;
   --gene-collab: #34d399;
-  --gene-consistency: #fbbf24;
-  --gene-diversity: #f472b6;
-  --gene-impact: #60a5fa;
+  --gene-consistency: #f59e0b;
+  --gene-diversity: #c084fc;
+  --gene-impact: #fb7185;
 
   /* Rarity Tier Colors */
-  --rarity-common: #a1a1aa;
+  --rarity-common: #94a3b8;
   --rarity-uncommon: #4ade80;
-  --rarity-rare: #60a5fa;
+  --rarity-rare: #38bdf8;
   --rarity-epic: #c084fc;
-  --rarity-legendary: #fb923c;
+  --rarity-legendary: #f59e0b;
 
-  /* Gradients & Glows */
-  --gradient-dna: linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%);
-  --gradient-plasma: linear-gradient(135deg, #8b5cf6 0%, #f472b6 50%, #22d3ee 100%);
-  --glow-primary: 0 0 0 1px rgba(139, 92, 246, 0.35), 0 0 36px -10px rgba(139, 92, 246, 0.45);
-  --glow-accent: 0 0 0 1px rgba(34, 211, 238, 0.35), 0 0 36px -10px rgba(34, 211, 238, 0.45);
+  /* Gradients & Precision Specular Glows */
+  --gradient-dna: linear-gradient(135deg, #f8fafc 0%, #38bdf8 48%, #f59e0b 100%);
+  --gradient-sapphire: linear-gradient(135deg, #2563eb 0%, #38bdf8 100%);
+  --gradient-plasma: linear-gradient(135deg, #38bdf8 0%, #3b82f6 50%, #f59e0b 100%);
+  --glow-primary: 0 0 0 1px rgba(56, 189, 248, 0.3), 0 0 36px -12px rgba(37, 99, 235, 0.5);
+  --glow-accent: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 0 32px -10px rgba(56, 189, 248, 0.45);
+  --glow-gold: 0 0 0 1px rgba(245, 158, 11, 0.38), 0 0 32px -10px rgba(245, 158, 11, 0.48);
 
   /* Motion */
   --ease-lab: cubic-bezier(0.2, 0.8, 0.2, 1);

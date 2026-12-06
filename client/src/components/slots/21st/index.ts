@@ -8,4 +8,7 @@ export * from './HeatmapCalendarSlot';
 export * from './TiltGlowCardSlot';
 export * from './LeaderboardSlot';
 export * from './BattleCompareSlot';
+export * from './FloatingNavbarSlot';
+export * from './EvolutionTimelineSlot';
+export * from './HeroSearchSlot';
 export * from './QueuedSlots';

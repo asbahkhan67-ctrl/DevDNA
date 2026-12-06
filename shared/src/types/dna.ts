@@ -17,7 +17,14 @@ export type CollaborationStyle =
   | 'Open-Source Contributor'
   | 'Maintainer';
 
-export type StageMode = 'hero' | 'sequencing' | 'dashboard' | 'battle' | 'ambient';
+export type StageMode =
+  | 'hero'
+  | 'auth'
+  | 'scanner'
+  | 'sequencing'
+  | 'dashboard'
+  | 'battle'
+  | 'ambient';
 
 export interface GeneScores {
   pci: number;

@@ -9,8 +9,10 @@
   --color-obsidian: var(--bg);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
+  --color-dna-sapphire: var(--primary);
   --color-dna-violet: var(--primary);
   --color-dna-cyan: var(--accent);
+  --color-dna-gold: var(--gold);
   --color-dna-plasma: var(--plasma);
 }
 

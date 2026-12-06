@@ -22,7 +22,7 @@ interface DnaStageCanvasProps {
 
 /**
  * Persistent 3D WebGL Stage bridge.
- * Mounts one Three.js DnaStageEngine for the app lifetime and automatically falls back
+ * Mounts one Three.js DnaStageEngine v2 for the stage lifetime and automatically falls back
  * to our deterministic 2D SVG Twin when WebGL is unavailable or when SVG mode is chosen.
  */
 export function DnaStageCanvas({ className }: DnaStageCanvasProps) {
@@ -34,6 +34,8 @@ export function DnaStageCanvas({ className }: DnaStageCanvasProps) {
   const mode = useDnaStageStore((s) => s.mode);
   const filterLanguage = useDnaStageStore((s) => s.filterLanguage);
   const exploded = useDnaStageStore((s) => s.exploded);
+  const colorMode = useDnaStageStore((s) => s.colorMode);
+  const orientation = useDnaStageStore((s) => s.orientation);
   const renderMode = useDnaStageStore((s) => s.renderMode);
   const selectedRung = useDnaStageStore((s) => s.selectedRung);
   const morphNonce = useDnaStageStore((s) => s.morphNonce);
@@ -48,11 +50,20 @@ export function DnaStageCanvas({ className }: DnaStageCanvasProps) {
     if (!container) return;
 
     try {
-      const engine = new DnaStageEngine(container, useDnaStageStore.getState().genome, {
-        onHoverRung: setHoveredRung,
-        onSelectRung: setSelectedRung,
-        onPerfUpdate: setPerfStats,
-      });
+      const initial = useDnaStageStore.getState();
+      const engine = new DnaStageEngine(
+        container,
+        initial.genome,
+        {
+          onHoverRung: setHoveredRung,
+          onSelectRung: setSelectedRung,
+          onPerfUpdate: setPerfStats,
+        },
+        {
+          colorMode: initial.colorMode,
+          orientation: initial.orientation,
+        },
+      );
       engineRef.current = engine;
       return () => {
         engine.dispose();
@@ -63,28 +74,31 @@ export function DnaStageCanvas({ className }: DnaStageCanvasProps) {
     }
   }, [webglOk, renderMode, setHoveredRung, setSelectedRung, setPerfStats]);
 
-  // Sync genome morphs
   useEffect(() => {
     if (morphNonce === 0) return;
     engineRef.current?.setGenome(genome, true);
   }, [genome, morphNonce]);
 
-  // Sync stage mode camera framing
   useEffect(() => {
     engineRef.current?.setMode(mode);
   }, [mode]);
 
-  // Sync language chip isolation
   useEffect(() => {
     engineRef.current?.setFilterLanguage(filterLanguage);
   }, [filterLanguage]);
 
-  // Sync X-Ray Explode state
   useEffect(() => {
     engineRef.current?.setExploded(exploded);
   }, [exploded]);
 
-  // Sync programmatic clearSelection (e.g. clicking Close on Inspector HUD)
+  useEffect(() => {
+    engineRef.current?.setColorMode(colorMode);
+  }, [colorMode]);
+
+  useEffect(() => {
+    engineRef.current?.setOrientation(orientation);
+  }, [orientation]);
+
   const prevSelectedRef = useRef(selectedRung);
   useEffect(() => {
     if (prevSelectedRef.current && !selectedRung) {

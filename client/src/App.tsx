@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AppShell } from '@/components/layout/AppShell';
 import { Phase1LabPage } from '@/pages/Phase1LabPage';
+import { AuthPage } from '@/pages/AuthPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,11 +17,15 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Phase1LabPage />} />
-          <Route path="/lab" element={<Phase1LabPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <AppShell>
+          <Routes>
+            <Route path="/" element={<Phase1LabPage />} />
+            <Route path="/lab" element={<Phase1LabPage />} />
+            <Route path="/signup" element={<AuthPage initialMode="signup" />} />
+            <Route path="/login" element={<AuthPage initialMode="login" />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </AppShell>
       </BrowserRouter>
     </QueryClientProvider>
   );

@@ -93,6 +93,38 @@ export const SLOTS_21ST_REGISTRY: Slot21stMeta[] = [
     batch: 'Day 5 (2/2)',
     status: 'live',
   },
+  {
+    slotName: 'FloatingNavbarSlot',
+    componentName: 'Floating Glassmorphic Navbar',
+    author: 'themeocean',
+    id: 45733,
+    batch: 'Day 6 (1/2)',
+    status: 'live',
+  },
+  {
+    slotName: 'EvolutionTimelineSlot',
+    componentName: 'Scroll-Beam Timeline',
+    author: 'manuarora700',
+    id: 857,
+    batch: 'Day 6 (2/2)',
+    status: 'live',
+  },
+  {
+    slotName: 'HeroSearchSlot',
+    componentName: 'Glowing Input',
+    author: 'minhxthanh',
+    id: 5514,
+    batch: 'Day 7 (1/2)',
+    status: 'live',
+  },
+  {
+    slotName: 'LeaderboardPodiumSlot',
+    componentName: 'Leaderboard Podium',
+    author: 'trophyso',
+    id: 13057,
+    batch: 'Day 7 (2/2)',
+    status: 'waiting-reset',
+  },
 ];
 
 interface QueuedSlotPlaceholderProps {

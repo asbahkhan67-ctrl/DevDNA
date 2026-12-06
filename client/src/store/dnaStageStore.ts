@@ -6,6 +6,9 @@ import {
   type StageMode,
 } from '@devdna/shared';
 
+export type HelixColorMode = 'language' | 'molten';
+export type HelixOrientation = 'vertical' | 'diagonal';
+
 interface DnaStageState {
   mode: StageMode;
   activePresetId: string;
@@ -14,6 +17,8 @@ interface DnaStageState {
   hoveredRung: DnaRung | null;
   filterLanguage: string | null;
   exploded: boolean;
+  colorMode: HelixColorMode;
+  orientation: HelixOrientation;
   renderMode: '3d' | 'svg';
   fps: number;
   bloomActive: boolean;
@@ -26,6 +31,8 @@ interface DnaStageState {
   setHoveredRung: (rung: DnaRung | null) => void;
   setFilterLanguage: (lang: string | null) => void;
   toggleExploded: () => void;
+  setColorMode: (mode: HelixColorMode) => void;
+  setOrientation: (orientation: HelixOrientation) => void;
   setRenderMode: (mode: '3d' | 'svg') => void;
   setPerfStats: (fps: number, bloomActive: boolean) => void;
 }
@@ -38,6 +45,8 @@ export const useDnaStageStore = create<DnaStageState>((set) => ({
   hoveredRung: null,
   filterLanguage: null,
   exploded: false,
+  colorMode: 'language',
+  orientation: 'diagonal',
   renderMode: '3d',
   fps: 60,
   bloomActive: true,
@@ -75,6 +84,8 @@ export const useDnaStageStore = create<DnaStageState>((set) => ({
       filterLanguage: state.filterLanguage === lang ? null : lang,
     })),
   toggleExploded: () => set((state) => ({ exploded: !state.exploded })),
+  setColorMode: (colorMode) => set({ colorMode }),
+  setOrientation: (orientation) => set({ orientation }),
   setRenderMode: (renderMode) => set({ renderMode }),
   setPerfStats: (fps, bloomActive) => set({ fps, bloomActive }),
 }));
