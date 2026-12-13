@@ -127,7 +127,7 @@ export function Phase1LabPage() {
                 <span className="text-gradient-dna">3D Code DNA</span>
               </h1>
               <p className="max-w-lg text-sm leading-relaxed text-[#93A3C0] sm:text-base">
-                Obsidian-titanium helix rails with machined split connectors and razor-sharp
+                Dark smoked-glass helix rails with slender split optical rods and crisp
                 language coupler rings. Click any glowing joint to dive into macro close-up.
               </p>
             </div>
@@ -434,11 +434,11 @@ export function Phase1LabPage() {
               21st.dev Component Vault ({liveSlotsCount}/{SLOTS_21ST_REGISTRY.length} LIVE)
             </Badge>
             <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
-              Precision Obsidian Lab Engine v2 Active
+              Smoked-Glass Precision DNA Engine v3 Active
             </h2>
             <p className="mt-1 max-w-2xl text-xs text-[#93A3C0] sm:text-sm">
-              Dark titanium-clearcoat DNA rails, true-hue language coupler rings, crisp SVG
-              language badges, and live 3D particle-wave Auth are now active.
+              Slender dark crystal-glass rails, flush glowing seam bands, true-hue language
+              coupler rings, crisp SVG icons, and live 3D particle-wave Auth are now active.
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#080F1F] px-3.5 py-2 font-mono-tabular text-xs text-[#93A3C0]">

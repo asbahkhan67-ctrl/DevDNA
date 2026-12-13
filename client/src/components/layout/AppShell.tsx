@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Dna, LogOut, ShieldCheck } from 'lucide-react';
 import {
@@ -6,12 +6,6 @@ import {
   type FloatingNavItem,
 } from '@/components/slots/21st/FloatingNavbarSlot';
 import { useAuthStore } from '@/store/authStore';
-
-const APP_NAV_ITEMS: FloatingNavItem[] = [
-  { label: '3D DNA Lab', href: '/lab' },
-  { label: 'Sign Up', href: '/signup' },
-  { label: 'Log In', href: '/login' },
-];
 
 export interface AppShellProps {
   children: ReactNode;
@@ -28,17 +22,37 @@ export function AppShell({ children, hideNavbar = false }: AppShellProps) {
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
 
-  const activeHref =
-    location.pathname === '/' ? '/lab' : location.pathname;
+  const defaultHandle = user?.githubUsername ?? 'asbahkhan67-ctrl';
+  const dashboardHref = `/u/${encodeURIComponent(defaultHandle)}`;
+  const scannerHref = `/sequencing/${encodeURIComponent(defaultHandle)}`;
+
+  const navItems = useMemo<FloatingNavItem[]>(
+    () => [
+      { label: 'Home', href: '/' },
+      { label: 'Dashboard', href: dashboardHref },
+      { label: 'Scanner', href: scannerHref },
+      { label: '3D Lab', href: '/lab' },
+      { label: 'Sign Up', href: '/signup' },
+    ],
+    [dashboardHref, scannerHref],
+  );
+
+  const activeHref = location.pathname.startsWith('/u/')
+    ? dashboardHref
+    : location.pathname.startsWith('/sequencing/')
+      ? scannerHref
+      : location.pathname === '/login'
+        ? '/signup'
+        : location.pathname;
 
   return (
     <div className="min-h-screen bg-[#030712] text-[#F3F6FC]">
       {!hideNavbar && (
         <FloatingNavbarSlot
           brandName="DevDNA"
-          brandHref="/lab"
+          brandHref="/"
           brandIcon={<Dna className="h-4 w-4 stroke-[2.4]" aria-hidden="true" />}
-          navItems={APP_NAV_ITEMS}
+          navItems={navItems}
           activeHref={activeHref}
           onNavigate={(href) => navigate(href)}
           ctaLabel={user ? undefined : 'Get Started'}
@@ -48,9 +62,9 @@ export function AppShell({ children, hideNavbar = false }: AppShellProps) {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => navigate('/lab')}
+                  onClick={() => navigate(dashboardHref)}
                   title={`${user.fullName} · ${user.universityName}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-100 transition-colors hover:border-sky-400/50 hover:bg-sky-500/15"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-100 transition-colors hover:border-sky-400/50 hover:bg-sky-500/15"
                 >
                   <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-sky-400 to-blue-600 text-[10px] font-bold text-[#030712]">
                     {user.fullName.charAt(0).toUpperCase()}

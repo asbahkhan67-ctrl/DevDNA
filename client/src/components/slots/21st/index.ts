@@ -11,4 +11,5 @@ export * from './BattleCompareSlot';
 export * from './FloatingNavbarSlot';
 export * from './EvolutionTimelineSlot';
 export * from './HeroSearchSlot';
+export * from './LeaderboardPodiumSlot';
 export * from './QueuedSlots';

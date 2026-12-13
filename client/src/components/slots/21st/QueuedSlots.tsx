@@ -123,7 +123,7 @@ export const SLOTS_21ST_REGISTRY: Slot21stMeta[] = [
     author: 'trophyso',
     id: 13057,
     batch: 'Day 7 (2/2)',
-    status: 'waiting-reset',
+    status: 'live',
   },
 ];
 

@@ -190,7 +190,7 @@ export function AuthPage({ initialMode = 'signup' }: AuthPageProps) {
 
     if (navTimerRef.current) window.clearTimeout(navTimerRef.current);
     navTimerRef.current = window.setTimeout(() => {
-      navigate('/lab');
+      navigate(`/u/${encodeURIComponent(result.user.githubUsername)}`);
     }, 550);
   };
 
@@ -202,7 +202,10 @@ export function AuthPage({ initialMode = 'signup' }: AuthPageProps) {
       setGenome(devdnaClient.getPreviewGenomeForHandle(res.user.githubUsername));
       setSuccessMsg(`Linked GitHub @${res.user.githubUsername} (Preview OAuth)`);
       if (navTimerRef.current) window.clearTimeout(navTimerRef.current);
-      navTimerRef.current = window.setTimeout(() => navigate('/lab'), 450);
+      navTimerRef.current = window.setTimeout(
+        () => navigate(`/u/${encodeURIComponent(res.user.githubUsername)}`),
+        450,
+      );
     }
   };
 

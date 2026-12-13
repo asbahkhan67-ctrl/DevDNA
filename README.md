@@ -14,16 +14,15 @@ DevDNA is a web app that reads public GitHub activity—programming languages, c
 ## Features
 
 ### Built So Far
-- **Interactive 3D DNA Model:** Rotate, zoom into any project gene, switch colors by programming language, split strands in X-Ray view, or use a lightweight 2D backup view.
+- **Live 3D Hero & Smoked-Glass DNA Model:** Full-bleed interactive 3D smoked-glass DNA with Wide Sweep & Macro Dive camera views, sharp programming language rings, X-Ray split view, and a 2D backup view.
+- **Digital Code-Scanner Screen:** Live 3D rotating cyan/orange code-helix tunnel with 7 progress stages and friendly error recovery screens.
+- **Full Developer Profile Dashboard (`/u/:username`):** Sticky 3D DNA paired with 6 explainable gene cards ("How We Calculated This" formula drawer), glowing benchmark radar chart, interactive language chromosome map, 24-hour coding rhythm clock, 52-week heatmap, top project complexity cards, year-by-year evolution timeline, and improvement quests.
 - **Live 3D Sign Up & Log In Page:** Interactive 3D particle wave background, live GitHub handle preview, university selector (including *University of Mianwali*), and smooth Sign Up / Log In switching.
-- **Developer Scoring System:** Core logic ready to measure languages, coding schedule, learning speed, project depth, teamwork, rarity rank, and head-to-head battles.
-- **Sharp Language Icons & UI Components:** Clean icons for popular languages plus custom interactive UI components (floating navbar, glowing search bar, holographic card, heatmaps, radar charts, timeline, and leaderboard table).
+- **Scoring Engine & UI Component Vault (14/14):** Complete tested scoring engine plus sharp vector icons for popular languages and all 14 interactive UI components.
 
 ### Coming Next
-- **Landing Page & Live Scanning Screen:** Main hero page and animated code-scanning transition.
-- **Full Developer Profile Dashboard:** Complete profile page with charts, top projects, and year-by-year coding timeline.
-- **DNA Battles, Share Cards & University Leaderboard:** Compare two developers side by side, download profile cards, and rank students by university.
-- **Live Backend & GitHub Data:** Connect MongoDB and pull live stats directly from GitHub.
+- **DNA Battles, Share Cards & University Leaderboard:** Compare two developers side by side, download holographic PNG profile cards, generate GitHub README badges, and rank students by university.
+- **Live Backend & GitHub Data:** Connect Express + MongoDB and pull live stats directly from GitHub.
 
 ---
 
@@ -46,4 +45,4 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173** for the 3D DNA Lab or **http://localhost:5173/signup** for the live 3D Sign Up page.
+Open **http://localhost:5173** for the 3D Hero, **http://localhost:5173/u/asbahkhan67-ctrl** for the Developer Dashboard, or **http://localhost:5173/signup** for the live 3D Sign Up page.

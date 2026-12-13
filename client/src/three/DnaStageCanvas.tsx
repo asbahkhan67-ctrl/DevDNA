@@ -36,6 +36,8 @@ export function DnaStageCanvas({ className }: DnaStageCanvasProps) {
   const exploded = useDnaStageStore((s) => s.exploded);
   const colorMode = useDnaStageStore((s) => s.colorMode);
   const orientation = useDnaStageStore((s) => s.orientation);
+  const cameraPreset = useDnaStageStore((s) => s.cameraPreset);
+  const cameraPresetNonce = useDnaStageStore((s) => s.cameraPresetNonce);
   const renderMode = useDnaStageStore((s) => s.renderMode);
   const selectedRung = useDnaStageStore((s) => s.selectedRung);
   const morphNonce = useDnaStageStore((s) => s.morphNonce);
@@ -98,6 +100,11 @@ export function DnaStageCanvas({ className }: DnaStageCanvasProps) {
   useEffect(() => {
     engineRef.current?.setOrientation(orientation);
   }, [orientation]);
+
+  useEffect(() => {
+    if (cameraPresetNonce === 0) return;
+    engineRef.current?.applyCameraPreset(cameraPreset);
+  }, [cameraPreset, cameraPresetNonce]);
 
   const prevSelectedRef = useRef(selectedRung);
   useEffect(() => {

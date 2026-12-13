@@ -8,6 +8,7 @@ import {
 
 export type HelixColorMode = 'language' | 'molten';
 export type HelixOrientation = 'vertical' | 'diagonal';
+export type HelixCameraPreset = 'wide' | 'macro' | 'vertical';
 
 interface DnaStageState {
   mode: StageMode;
@@ -19,6 +20,8 @@ interface DnaStageState {
   exploded: boolean;
   colorMode: HelixColorMode;
   orientation: HelixOrientation;
+  cameraPreset: HelixCameraPreset;
+  cameraPresetNonce: number;
   renderMode: '3d' | 'svg';
   fps: number;
   bloomActive: boolean;
@@ -33,6 +36,7 @@ interface DnaStageState {
   toggleExploded: () => void;
   setColorMode: (mode: HelixColorMode) => void;
   setOrientation: (orientation: HelixOrientation) => void;
+  triggerCameraPreset: (preset: HelixCameraPreset) => void;
   setRenderMode: (mode: '3d' | 'svg') => void;
   setPerfStats: (fps: number, bloomActive: boolean) => void;
 }
@@ -47,6 +51,8 @@ export const useDnaStageStore = create<DnaStageState>((set) => ({
   exploded: false,
   colorMode: 'language',
   orientation: 'diagonal',
+  cameraPreset: 'wide',
+  cameraPresetNonce: 0,
   renderMode: '3d',
   fps: 60,
   bloomActive: true,
@@ -86,6 +92,12 @@ export const useDnaStageStore = create<DnaStageState>((set) => ({
   toggleExploded: () => set((state) => ({ exploded: !state.exploded })),
   setColorMode: (colorMode) => set({ colorMode }),
   setOrientation: (orientation) => set({ orientation }),
+  triggerCameraPreset: (cameraPreset) =>
+    set((state) => ({
+      cameraPreset,
+      orientation: cameraPreset === 'vertical' ? 'vertical' : 'diagonal',
+      cameraPresetNonce: state.cameraPresetNonce + 1,
+    })),
   setRenderMode: (renderMode) => set({ renderMode }),
   setPerfStats: (fps, bloomActive) => set({ fps, bloomActive }),
 }));

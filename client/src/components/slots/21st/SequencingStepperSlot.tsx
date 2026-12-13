@@ -1,4 +1,4 @@
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Check,
   Code2,
@@ -153,16 +153,16 @@ export function SequencingStepperSlot({
                       className={cn(
                         'absolute inset-0 rounded-full border transition-all duration-300',
                         isCompleted
-                          ? 'border-cyan-400/50 bg-[#15172A]'
+                          ? 'border-emerald-400/55 bg-emerald-500/15 shadow-[0_0_16px_-4px_rgba(52,211,153,0.45)]'
                           : isActive
-                            ? 'border-transparent bg-gradient-to-br from-[#8B5CF6] to-[#22D3EE] shadow-[0_0_24px_-4px_rgba(34,211,238,0.75)]'
-                            : 'border-white/10 bg-[#0D0E1B]',
+                            ? 'border-transparent bg-gradient-to-br from-sky-400 via-blue-500 to-amber-300 shadow-[0_0_24px_-4px_rgba(56,189,248,0.85)]'
+                            : 'border-white/10 bg-[#080F1F]',
                       )}
                     />
                     {isActive && !prefersReducedMotion && (
                       <motion.span
                         aria-hidden
-                        className="absolute inset-0 rounded-full ring-2 ring-cyan-400/55"
+                        className="absolute inset-0 rounded-full ring-2 ring-sky-400/55"
                         initial={{ scale: 1, opacity: 1 }}
                         animate={{ scale: [1, 1.48, 1], opacity: [0.95, 0.15, 0.95] }}
                         transition={{
@@ -178,46 +178,31 @@ export function SequencingStepperSlot({
                       animate={{ scale: isActive ? 1.08 : 1 }}
                       transition={{ type: 'spring', stiffness: 320, damping: 18 }}
                     >
-                      <AnimatePresence mode="wait" initial={false}>
-                        {isCompleted ? (
-                          <motion.span
-                            key="check"
-                            initial={{ scale: 0, rotate: -90, opacity: 0 }}
-                            animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                            exit={{ scale: 0, rotate: 90, opacity: 0 }}
-                            transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-                            className="flex items-center justify-center text-[#34D399]"
-                          >
-                            <Check className="size-4.5" strokeWidth={3} />
-                          </motion.span>
-                        ) : (
-                          <motion.span
-                            key="icon"
-                            initial={{ scale: 0, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0, opacity: 0 }}
-                            transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-                            className="flex items-center justify-center"
-                          >
-                            <StepIcon
-                              className={cn(
-                                'size-4.5',
-                                isActive ? 'text-[#050510]' : 'text-[#98A0BE]',
-                              )}
-                            />
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
+                      {isCompleted ? (
+                        <Check
+                          className="size-4.5 text-[#34D399]"
+                          strokeWidth={3}
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <StepIcon
+                          className={cn(
+                            'size-4.5',
+                            isActive ? 'text-[#030712]' : 'text-[#93A3C0]',
+                          )}
+                          aria-hidden="true"
+                        />
+                      )}
                     </motion.div>
                   </button>
                   <span
                     className={cn(
                       'font-mono-tabular text-[11px] font-medium transition-colors duration-300',
                       isActive
-                        ? 'text-[#22D3EE]'
+                        ? 'text-sky-300'
                         : isCompleted
-                          ? 'text-[#F0F2FA]'
-                          : 'text-[#6B7394]',
+                          ? 'text-emerald-200'
+                          : 'text-[#647494]',
                     )}
                   >
                     {step.title}
@@ -228,27 +213,24 @@ export function SequencingStepperSlot({
           </div>
         </div>
 
-        {/* Active Stage Readout + Live Teaser Fact */}
-        <div className="min-h-16 text-center">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`${current.id}-${teaser ?? ''}`}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-1.5"
-            >
-              <p className="font-display text-base font-semibold text-[#F0F2FA] sm:text-lg">
-                {current.description}
+        {/* Active Stage Readout + Live Teaser Fact (Zero blank flash during fast SSE updates) */}
+        <div className="min-h-14 text-center">
+          <motion.div
+            key={current.id}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22 }}
+            className="space-y-1.5"
+          >
+            <p className="font-display text-base font-semibold text-[#F3F6FC] sm:text-lg">
+              {current.description}
+            </p>
+            {(teaser ?? current.teaser) && (
+              <p className="font-mono-tabular text-xs text-sky-300">
+                {teaser ?? current.teaser}
               </p>
-              {(teaser ?? current.teaser) && (
-                <p className="font-mono-tabular text-xs text-cyan-300">
-                  {teaser ?? current.teaser}
-                </p>
-              )}
-            </motion.div>
-          </AnimatePresence>
+            )}
+          </motion.div>
         </div>
       </div>
     </div>

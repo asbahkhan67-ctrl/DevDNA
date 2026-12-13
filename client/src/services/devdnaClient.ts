@@ -2,6 +2,12 @@ import {
   SAMPLE_GENOME_PRESETS,
   type DnaRenderData,
 } from '@devdna/shared';
+import {
+  getFullPreviewProfile,
+  type FullDeveloperBundle,
+} from '@/services/previewProfiles';
+
+export type { FullDeveloperBundle };
 
 /**
  * Unified, swappable client contract for DevDNA.
@@ -362,6 +368,7 @@ export interface DevDnaClient {
   getCurrentUser: () => AuthUser | null;
   searchUniversities: (query: string) => UniversityOption[];
   getPreviewGenomeForHandle: (username: string) => DnaRenderData;
+  getFullProfile: (username: string) => Promise<FullDeveloperBundle>;
 }
 
 const PRESET_KEYS = Object.keys(SAMPLE_GENOME_PRESETS);
@@ -539,5 +546,9 @@ export const devdnaClient: DevDnaClient = {
       username: clean,
       displayName: clean,
     };
+  },
+
+  async getFullProfile(username: string): Promise<FullDeveloperBundle> {
+    return getFullPreviewProfile(username);
   },
 };
