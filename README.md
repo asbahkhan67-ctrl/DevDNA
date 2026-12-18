@@ -18,11 +18,14 @@ DevDNA is a web app that reads public GitHub activity—programming languages, c
 - **Digital Code-Scanner Screen:** Live 3D rotating cyan/orange code-helix tunnel with 7 progress stages and friendly error recovery screens.
 - **Full Developer Profile Dashboard (`/u/:username`):** Sticky 3D DNA paired with 6 explainable gene cards ("How We Calculated This" formula drawer), glowing benchmark radar chart, interactive language chromosome map, 24-hour coding rhythm clock, 52-week heatmap, top project complexity cards, year-by-year evolution timeline, and improvement quests.
 - **Live 3D Sign Up & Log In Page:** Interactive 3D particle wave background, live GitHub handle preview, university selector (including *University of Mianwali*), and smooth Sign Up / Log In switching.
+- **DNA Battle Arena (`/battle`):** Compare two GitHub profiles side by side with a glowing interactive VS divider, overlapping 6-gene radar chart, category scoreboard, and Hackathon Duo Compatibility %.
+- **Holographic Share Card Studio (`/u/:username/card`):** Interactive 3D flip foil cards with 9 foil effects, 2× PNG downloads (Story, Post, LinkedIn/CV), and a live GitHub README SVG badge generator.
+- **University Leaderboard & Methodology (`/leaderboard`, `/methodology`):** Top-3 glowing podium + sortable campus rankings (featuring *University of Mianwali*, Pakistan universities, and global builders) plus transparent scoring formulas.
 - **Scoring Engine & UI Component Vault (14/14):** Complete tested scoring engine plus sharp vector icons for popular languages and all 14 interactive UI components.
 
 ### Coming Next
-- **DNA Battles, Share Cards & University Leaderboard:** Compare two developers side by side, download holographic PNG profile cards, generate GitHub README badges, and rank students by university.
 - **Live Backend & GitHub Data:** Connect Express + MongoDB and pull live stats directly from GitHub.
+- **Admin Moderation & Free Deployment:** Final accessibility checks and live public deployment.
 
 ---
 

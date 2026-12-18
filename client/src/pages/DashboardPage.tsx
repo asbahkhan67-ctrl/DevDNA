@@ -6,6 +6,7 @@ import {
   Award,
   Building2,
   Compass,
+  CreditCard,
   Expand,
   Flame,
   GitBranch,
@@ -17,6 +18,7 @@ import {
   RefreshCw,
   RotateCcw,
   Sparkles,
+  Swords,
   Users,
   X,
   Zap,
@@ -279,7 +281,23 @@ export function DashboardPage() {
             })}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/u/${encodeURIComponent(safeUsername)}/card`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/35 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-100 transition-colors hover:bg-sky-500/25"
+            >
+              <CreditCard className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+              Share Card
+            </Link>
+            <Link
+              to={`/battle/${encodeURIComponent(safeUsername)}/${encodeURIComponent(
+                safeUsername.toLowerCase() === 'gaearon' ? 'asbahkhan67-ctrl' : 'gaearon',
+              )}`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#070E1E] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-amber-400/40 hover:text-white"
+            >
+              <Swords className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+              Battle DNA
+            </Link>
             <Link
               to={`/sequencing/${encodeURIComponent(safeUsername)}`}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#070E1E] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/40 hover:text-white"
@@ -288,11 +306,11 @@ export function DashboardPage() {
               Re-Scan
             </Link>
             <Link
-              to="/signup"
+              to="/leaderboard"
               className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-400/20"
             >
               <Award className="h-3.5 w-3.5" aria-hidden="true" />
-              Claim Campus Rank
+              Campus Rank
             </Link>
           </div>
         </div>

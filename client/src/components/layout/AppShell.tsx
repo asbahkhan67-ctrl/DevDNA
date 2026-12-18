@@ -24,26 +24,32 @@ export function AppShell({ children, hideNavbar = false }: AppShellProps) {
 
   const defaultHandle = user?.githubUsername ?? 'asbahkhan67-ctrl';
   const dashboardHref = `/u/${encodeURIComponent(defaultHandle)}`;
-  const scannerHref = `/sequencing/${encodeURIComponent(defaultHandle)}`;
+  const cardHref = `/u/${encodeURIComponent(defaultHandle)}/card`;
 
   const navItems = useMemo<FloatingNavItem[]>(
     () => [
       { label: 'Home', href: '/' },
       { label: 'Dashboard', href: dashboardHref },
-      { label: 'Scanner', href: scannerHref },
-      { label: '3D Lab', href: '/lab' },
-      { label: 'Sign Up', href: '/signup' },
+      { label: 'Battle', href: '/battle' },
+      { label: 'Leaderboard', href: '/leaderboard' },
+      { label: 'Card', href: cardHref },
+      { label: 'Methodology', href: '/methodology' },
     ],
-    [dashboardHref, scannerHref],
+    [dashboardHref, cardHref],
   );
 
-  const activeHref = location.pathname.startsWith('/u/')
-    ? dashboardHref
-    : location.pathname.startsWith('/sequencing/')
-      ? scannerHref
-      : location.pathname === '/login'
-        ? '/signup'
-        : location.pathname;
+  const activeHref =
+    location.pathname.startsWith('/u/') && location.pathname.endsWith('/card')
+      ? cardHref
+      : location.pathname.startsWith('/u/')
+        ? dashboardHref
+        : location.pathname.startsWith('/battle')
+          ? '/battle'
+          : location.pathname.startsWith('/leaderboard')
+            ? '/leaderboard'
+            : location.pathname === '/methodology'
+              ? '/methodology'
+              : location.pathname;
 
   return (
     <div className="min-h-screen bg-[#030712] text-[#F3F6FC]">
