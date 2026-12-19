@@ -21,11 +21,11 @@ DevDNA is a web app that reads public GitHub activity—programming languages, c
 - **DNA Battle Arena (`/battle`):** Compare two GitHub profiles side by side with a glowing interactive VS divider, overlapping 6-gene radar chart, category scoreboard, and Hackathon Duo Compatibility %.
 - **Holographic Share Card Studio (`/u/:username/card`):** Interactive 3D flip foil cards with 9 foil effects, 2× PNG downloads (Story, Post, LinkedIn/CV), and a live GitHub README SVG badge generator.
 - **University Leaderboard & Methodology (`/leaderboard`, `/methodology`):** Top-3 glowing podium + sortable campus rankings (featuring *University of Mianwali*, Pakistan universities, and global builders) plus transparent scoring formulas.
+- **Live Backend & GitHub API Crawler (`server/`):** Express 5 API with real GitHub GraphQL + REST data crawling, live Server-Sent Events (SSE) progress streaming, JWT + bcryptjs accounts, MongoDB persistence (with automatic in-memory fallback for zero-config local runs), and live `/api/badge/:username.svg` badges.
 - **Scoring Engine & UI Component Vault (14/14):** Complete tested scoring engine plus sharp vector icons for popular languages and all 14 interactive UI components.
 
 ### Coming Next
-- **Live Backend & GitHub Data:** Connect Express + MongoDB and pull live stats directly from GitHub.
-- **Admin Moderation & Free Deployment:** Final accessibility checks and live public deployment.
+- **Admin Moderation & Public Deployment:** Final accessibility checks, admin tools, and live deployment.
 
 ---
 

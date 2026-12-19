@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,6 +12,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
+import type { DnaRenderData } from '@devdna/shared';
 import { CodeScannerCanvas } from '@/three/CodeScannerCanvas';
 import {
   DEFAULT_SEQUENCING_STEPS,
@@ -20,9 +22,14 @@ import {
 } from '@/components/slots/21st';
 import { LanguageIcon } from '@/components/icons/LanguageIcon';
 import {
+  devdnaClient,
   validateGithubUsername,
 } from '@/services/devdnaClient';
-import { getFullPreviewProfile } from '@/services/previewProfiles';
+import {
+  getFullPreviewProfile,
+  SYNTHETIC_CAMPUS_HANDLES,
+  type FullDeveloperBundle,
+} from '@/services/previewProfiles';
 import { useDnaStageStore } from '@/store/dnaStageStore';
 import { cn } from '@/lib/utils';
 
@@ -87,7 +94,9 @@ function detectDemoError(rawParam: string): SequencingErrorCode | null {
 
 export function SequencingPage() {
   const { username: rawParam = '' } = useParams<{ username: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [retryInput, setRetryInput] = useState('');
   const [retryError, setRetryError] = useState<string | null>(null);
@@ -95,9 +104,15 @@ export function SequencingPage() {
   const [complete, setComplete] = useState(false);
   const [scanNonce, setScanNonce] = useState(0);
   const [cooldownSec, setCooldownSec] = useState(42);
+  const [liveErrorCode, setLiveErrorCode] = useState<SequencingErrorCode | null>(null);
+  const [liveTeaser, setLiveTeaser] = useState<string | null>(null);
+  const [liveMode, setLiveMode] = useState<'live-sse' | 'preview'>('preview');
+  const [resolvedGenome, setResolvedGenome] = useState<DnaRenderData | null>(null);
   const timerIdsRef = useRef<number[]>([]);
+  const sseRef = useRef<EventSource | null>(null);
 
   const setGenome = useDnaStageStore((s) => s.setGenome);
+  const forceRefresh = searchParams.get('force') === '1' || scanNonce > 0;
 
   const decodedUsername = useMemo(() => {
     try {
@@ -107,10 +122,11 @@ export function SequencingPage() {
     }
   }, [rawParam]);
 
-  const errorCode = useMemo(
+  const staticErrorCode = useMemo(
     () => detectDemoError(decodedUsername),
     [decodedUsername],
   );
+  const errorCode = staticErrorCode ?? liveErrorCode;
 
   const cleanHandle = useMemo(() => {
     const check = validateGithubUsername(decodedUsername);
@@ -121,58 +137,199 @@ export function SequencingPage() {
     () => getFullPreviewProfile(cleanHandle).dna,
     [cleanHandle],
   );
+  const activeGenome = resolvedGenome ?? previewGenome;
 
-  // Stage-specific realistic teaser snippets backed by our deterministic preview genome
+  // Stage-specific fallback teaser snippets when running in preview mode
   const stageTeasers = useMemo(() => {
-    const topLangs = previewGenome.languages
+    const topLangs = activeGenome.languages
       .slice(0, 2)
       .map((l) => `${l.name} (${Math.round(l.percent)}%)`)
       .join(' · ');
     return [
       `Validated @${cleanHandle} · Preparing repository graph...`,
       `Decoded primary stack: ${topLangs}`,
-      `Circadian signature locked: ${previewGenome.rhythmLabel} (Peak ${String(
-        previewGenome.peakHour,
+      `Circadian signature locked: ${activeGenome.rhythmLabel} (Peak ${String(
+        activeGenome.peakHour,
       ).padStart(2, '0')}:00)`,
-      `Top flagship gene: ${previewGenome.rungs[0]?.repoName ?? 'core-engine'} (PCI ${
-        previewGenome.rungs[0]?.pci ?? 84
+      `Top flagship gene: ${activeGenome.rungs[0]?.repoName ?? 'core-engine'} (PCI ${
+        activeGenome.rungs[0]?.pci ?? 84
       }/100)`,
-      `Collaboration style: ${previewGenome.collaborationStyle}`,
-      `Genotype rarity: ${previewGenome.rarityTier.toUpperCase()} · Top ${previewGenome.rarityShare}%`,
-      `3D Smoked-Glass DNA assembled · DevScore ${previewGenome.devScore}/1000`,
+      `Collaboration style: ${activeGenome.collaborationStyle}`,
+      `Genotype rarity: ${activeGenome.rarityTier.toUpperCase()} · Top ${activeGenome.rarityShare}%`,
+      `3D Smoked-Glass DNA assembled · DevScore ${activeGenome.devScore}/1000`,
     ];
-  }, [cleanHandle, previewGenome]);
+  }, [cleanHandle, activeGenome]);
 
-  // Run staged preview sequence simulation (Phase 7 swaps this to live Express SSE!)
+  // Run live Express SSE stream first; gracefully fall back to preview simulation if offline
   useEffect(() => {
+    let cancelled = false;
     timerIdsRef.current.forEach((id) => window.clearTimeout(id));
     timerIdsRef.current = [];
+    if (sseRef.current) {
+      sseRef.current.close();
+      sseRef.current = null;
+    }
+
     setActiveStep(0);
     setComplete(false);
+    setLiveErrorCode(null);
+    setLiveTeaser(null);
+    setResolvedGenome(null);
+    setLiveMode('preview');
 
-    if (errorCode) {
-      // Simulate brief profile lookup before surfacing non-format errors
-      if (errorCode === 'INVALID_USERNAME') return;
+    if (staticErrorCode) {
       return;
     }
 
-    const stepDelays = [550, 1150, 1750, 2350, 2950, 3550, 4150];
-    stepDelays.forEach((ms, idx) => {
-      const id = window.setTimeout(() => {
-        setActiveStep(idx);
-        if (idx === stepDelays.length - 1) {
-          setComplete(true);
-          setGenome(previewGenome);
+    const runPreviewSimulation = () => {
+      if (cancelled) return;
+      setLiveMode('preview');
+      const stepDelays = [550, 1150, 1750, 2350, 2950, 3550, 4150];
+      stepDelays.forEach((ms, idx) => {
+        const id = window.setTimeout(() => {
+          if (cancelled) return;
+          setActiveStep(idx);
+          if (idx === stepDelays.length - 1) {
+            setComplete(true);
+            setGenome(previewGenome);
+          }
+        }, ms);
+        timerIdsRef.current.push(id);
+      });
+    };
+
+    const lowerHandle = cleanHandle.toLowerCase();
+    if (SYNTHETIC_CAMPUS_HANDLES.has(lowerHandle)) {
+      runPreviewSimulation();
+      return () => {
+        cancelled = true;
+        timerIdsRef.current.forEach((id) => window.clearTimeout(id));
+        timerIdsRef.current = [];
+      };
+    }
+
+    void (async () => {
+      const started = await devdnaClient.startLiveAnalysis(cleanHandle, forceRefresh);
+      if (cancelled) return;
+
+      if (!started.ok) {
+        if (started.offline) {
+          runPreviewSimulation();
+          return;
         }
-      }, ms);
-      timerIdsRef.current.push(id);
-    });
+        if (
+          started.code === 'INVALID_USERNAME' ||
+          started.code === 'USER_NOT_FOUND' ||
+          started.code === 'EMPTY_PROFILE' ||
+          started.code === 'RATE_LIMITED'
+        ) {
+          if (started.retryAfterSec) setCooldownSec(started.retryAfterSec);
+          setLiveErrorCode(started.code);
+          return;
+        }
+        runPreviewSimulation();
+        return;
+      }
+
+      setLiveMode('live-sse');
+      const streamUrl = devdnaClient.getSseStreamUrl(started.jobId);
+      const source = new EventSource(streamUrl, { withCredentials: true });
+      sseRef.current = source;
+
+      source.addEventListener('progress', (ev) => {
+        if (cancelled) return;
+        try {
+          const data = JSON.parse((ev as MessageEvent<string>).data) as {
+            stageIndex?: number;
+            detail?: string;
+          };
+          if (typeof data.stageIndex === 'number') {
+            setActiveStep(
+              Math.max(0, Math.min(DEFAULT_SEQUENCING_STEPS.length - 1, data.stageIndex)),
+            );
+          }
+          if (typeof data.detail === 'string') {
+            setLiveTeaser(data.detail);
+          }
+        } catch {
+          // Ignore malformed keepalive frames
+        }
+      });
+
+      source.addEventListener('complete', (ev) => {
+        if (cancelled) return;
+        source.close();
+        sseRef.current = null;
+        try {
+          const data = JSON.parse((ev as MessageEvent<string>).data) as {
+            bundle?: FullDeveloperBundle;
+          };
+          if (data.bundle) {
+            const liveBundle: FullDeveloperBundle = {
+              ...data.bundle,
+              source: 'live-github',
+            };
+            queryClient.setQueryData(
+              ['devdna-profile', liveBundle.username.toLowerCase()],
+              liveBundle,
+            );
+            setResolvedGenome(liveBundle.dna);
+            setGenome(liveBundle.dna);
+            setActiveStep(DEFAULT_SEQUENCING_STEPS.length - 1);
+            setLiveTeaser(
+              `Live GitHub DNA assembled · DevScore ${liveBundle.profile.devScore}/1000`,
+            );
+            setComplete(true);
+            return;
+          }
+        } catch {
+          // Fall through to preview if payload parse fails
+        }
+        runPreviewSimulation();
+      });
+
+      source.addEventListener('error', (ev) => {
+        if (cancelled) return;
+        const msgEvent = ev as MessageEvent<string>;
+        if (typeof msgEvent.data === 'string' && msgEvent.data.length > 0) {
+          source.close();
+          sseRef.current = null;
+          try {
+            const data = JSON.parse(msgEvent.data) as {
+              code?: string;
+              retryAfterSec?: number;
+            };
+            if (
+              data.code === 'USER_NOT_FOUND' ||
+              data.code === 'EMPTY_PROFILE' ||
+              data.code === 'RATE_LIMITED' ||
+              data.code === 'INVALID_USERNAME'
+            ) {
+              if (data.retryAfterSec) setCooldownSec(data.retryAfterSec);
+              setLiveErrorCode(data.code);
+              return;
+            }
+          } catch {
+            // ignore
+          }
+        }
+        // Network interruption fallback
+        source.close();
+        sseRef.current = null;
+        runPreviewSimulation();
+      });
+    })();
 
     return () => {
+      cancelled = true;
       timerIdsRef.current.forEach((id) => window.clearTimeout(id));
       timerIdsRef.current = [];
+      if (sseRef.current) {
+        sseRef.current.close();
+        sseRef.current = null;
+      }
     };
-  }, [cleanHandle, errorCode, previewGenome, setGenome, scanNonce]);
+  }, [cleanHandle, staticErrorCode, forceRefresh, previewGenome, setGenome, queryClient, scanNonce]);
 
   // Live countdown ticker for RATE_LIMITED state
   useEffect(() => {
@@ -321,7 +478,11 @@ export function SequencingPage() {
                 </div>
                 <div>
                   <p className="font-mono-tabular text-[11px] uppercase tracking-[0.18em] text-sky-300">
-                    {complete ? 'SEQUENCE LOCKED · READY' : 'LIVE CODE-DNA SCANNER'}
+                    {complete
+                      ? 'SEQUENCE LOCKED · READY'
+                      : liveMode === 'live-sse'
+                        ? 'LIVE GITHUB SSE SCANNER'
+                        : 'CODE-DNA SCANNER · PREVIEW'}
                   </p>
                   <h1 className="mt-0.5 font-display text-2xl font-bold text-white sm:text-3xl">
                     @{cleanHandle}
@@ -355,7 +516,7 @@ export function SequencingPage() {
               <SequencingStepperSlot
                 steps={DEFAULT_SEQUENCING_STEPS}
                 activeStep={activeStep}
-                teaser={stageTeasers[activeStep]}
+                teaser={liveTeaser ?? stageTeasers[activeStep]}
               />
             </div>
 
@@ -366,16 +527,16 @@ export function SequencingPage() {
                   <div>
                     <div className="inline-flex items-center gap-1.5 font-mono-tabular text-[11px] uppercase tracking-wider text-emerald-300">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      {previewGenome.rarityTier} Genotype · Top {previewGenome.rarityShare}%
+                      {activeGenome.rarityTier} Genotype · Top {activeGenome.rarityShare}%
                     </div>
                     <h2 className="mt-1 font-display text-xl font-bold text-white">
-                      {previewGenome.archetype} ·{' '}
+                      {activeGenome.archetype} ·{' '}
                       <span className="text-amber-300">
-                        {previewGenome.devScore}/1000
+                        {activeGenome.devScore}/1000
                       </span>
                     </h2>
                     <div className="mt-2.5 flex flex-wrap gap-2">
-                      {previewGenome.languages.slice(0, 4).map((lang) => (
+                      {activeGenome.languages.slice(0, 4).map((lang) => (
                         <span
                           key={lang.name}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#050C1C] px-2.5 py-1 text-xs font-medium text-slate-200"
@@ -394,7 +555,7 @@ export function SequencingPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setGenome(previewGenome);
+                        setGenome(activeGenome);
                         navigate(`/u/${encodeURIComponent(cleanHandle)}`);
                       }}
                       className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-gradient-to-r from-sky-400 via-blue-500 to-sky-400 px-5 py-2.5 text-sm font-semibold text-[#020612] shadow-[0_0_28px_rgba(56,189,248,0.4)] transition-all hover:brightness-110"

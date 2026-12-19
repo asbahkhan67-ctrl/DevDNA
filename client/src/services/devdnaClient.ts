@@ -4,10 +4,90 @@ import {
 } from '@devdna/shared';
 import {
   getFullPreviewProfile,
+  SYNTHETIC_CAMPUS_HANDLES,
   type FullDeveloperBundle,
 } from '@/services/previewProfiles';
 
 export type { FullDeveloperBundle };
+
+const API_BASE = (
+  (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
+).replace(/\/+$/, '');
+
+export interface BackendHealthStatus {
+  online: boolean;
+  db: 'mongodb' | 'memory' | 'offline';
+  githubApi: 'graphql+rest' | 'public-rest' | 'offline';
+  oauthEnabled: boolean;
+  aiCoachEnabled: boolean;
+}
+
+let cachedHealth: { checkedAt: number; status: BackendHealthStatus } | null = null;
+
+async function fetchJsonWithTimeout<T>(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 15_000,
+): Promise<{ ok: boolean; status: number; data: T | null; networkError: boolean }> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      ...init,
+      credentials: 'include',
+      signal: controller.signal,
+    });
+    let data: T | null = null;
+    try {
+      data = (await res.json()) as T;
+    } catch {
+      data = null;
+    }
+    return { ok: res.ok, status: res.status, data, networkError: false };
+  } catch {
+    return { ok: false, status: 0, data: null, networkError: true };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+export async function getBackendHealth(force = false): Promise<BackendHealthStatus> {
+  const now = Date.now();
+  if (!force && cachedHealth && now - cachedHealth.checkedAt < 15_000) {
+    return cachedHealth.status;
+  }
+  const res = await fetchJsonWithTimeout<{
+    ok?: boolean;
+    db?: 'mongodb' | 'memory';
+    githubApi?: 'graphql+rest' | 'public-rest';
+    oauthEnabled?: boolean;
+    aiCoachEnabled?: boolean;
+  }>(`${API_BASE}/api/health`, { method: 'GET' }, 2500);
+
+  const status: BackendHealthStatus =
+    res.ok && res.data?.ok
+      ? {
+          online: true,
+          db: res.data.db ?? 'memory',
+          githubApi: res.data.githubApi ?? 'public-rest',
+          oauthEnabled: Boolean(res.data.oauthEnabled),
+          aiCoachEnabled: Boolean(res.data.aiCoachEnabled),
+        }
+      : {
+          online: false,
+          db: 'offline',
+          githubApi: 'offline',
+          oauthEnabled: false,
+          aiCoachEnabled: false,
+        };
+
+  cachedHealth = { checkedAt: now, status };
+  return status;
+}
+
+export function getLiveApiUrl(path: string): string {
+  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+}
 
 /**
  * Unified, swappable client contract for DevDNA.
@@ -359,6 +439,24 @@ export function readSessionUser(): AuthUser | null {
   }
 }
 
+export interface StartAnalysisResult {
+  ok: true;
+  mode: 'live-sse';
+  jobId: string;
+  username: string;
+  cached: boolean;
+}
+
+export interface StartAnalysisFailure {
+  ok: false;
+  offline?: boolean;
+  code: string;
+  message: string;
+  retryAfterSec?: number;
+}
+
+export type StartAnalysisResponse = StartAnalysisResult | StartAnalysisFailure;
+
 export interface DevDnaClient {
   mode: 'preview' | 'live';
   signUp: (payload: SignUpPayload) => Promise<AuthResponse>;
@@ -366,15 +464,18 @@ export interface DevDnaClient {
   continueWithGithubPreview: (githubUsername?: string) => Promise<AuthResponse>;
   logout: () => Promise<void>;
   getCurrentUser: () => AuthUser | null;
+  refreshSession: () => Promise<AuthUser | null>;
   searchUniversities: (query: string) => UniversityOption[];
   getPreviewGenomeForHandle: (username: string) => DnaRenderData;
-  getFullProfile: (username: string) => Promise<FullDeveloperBundle>;
+  getFullProfile: (username: string, forceRefresh?: boolean) => Promise<FullDeveloperBundle>;
+  startLiveAnalysis: (username: string, forceRefresh?: boolean) => Promise<StartAnalysisResponse>;
+  getSseStreamUrl: (jobId: string) => string;
 }
 
 const PRESET_KEYS = Object.keys(SAMPLE_GENOME_PRESETS);
 
 export const devdnaClient: DevDnaClient = {
-  mode: 'preview',
+  mode: 'live',
 
   async signUp(payload: SignUpPayload): Promise<AuthResponse> {
     const fullName = sanitizeText(payload.fullName, 80);
@@ -417,6 +518,31 @@ export const devdnaClient: DevDnaClient = {
       };
     }
 
+    // Try live Phase 7 Express + JWT + bcryptjs backend first
+    const liveRes = await fetchJsonWithTimeout<AuthResponse>(
+      getLiveApiUrl('/api/auth/signup'),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName,
+          email,
+          password,
+          githubUsername: gh.cleaned,
+          universitySlug: uni.slug,
+        }),
+      },
+      8000,
+    );
+
+    if (!liveRes.networkError && liveRes.data) {
+      if (liveRes.data.ok) {
+        saveSessionUser(liveRes.data.user);
+      }
+      return liveRes.data;
+    }
+
+    // Graceful offline PBKDF2 preview fallback
     const accounts = safeReadAccounts();
     if (accounts.some((a) => a.email === email)) {
       return {
@@ -470,6 +596,25 @@ export const devdnaClient: DevDnaClient = {
       };
     }
 
+    // Try live Phase 7 Express + JWT + bcryptjs backend first
+    const liveRes = await fetchJsonWithTimeout<AuthResponse>(
+      getLiveApiUrl('/api/auth/login'),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      },
+      8000,
+    );
+
+    if (!liveRes.networkError && liveRes.data) {
+      if (liveRes.data.ok) {
+        saveSessionUser(liveRes.data.user);
+      }
+      return liveRes.data;
+    }
+
+    // Graceful offline PBKDF2 preview fallback
     const accounts = safeReadAccounts();
     const matched = accounts.find((a) => a.email === email);
 
@@ -514,10 +659,26 @@ export const devdnaClient: DevDnaClient = {
   },
 
   async logout(): Promise<void> {
+    await fetchJsonWithTimeout(getLiveApiUrl('/api/auth/logout'), { method: 'POST' }, 3000);
     saveSessionUser(null);
   },
 
   getCurrentUser(): AuthUser | null {
+    return readSessionUser();
+  },
+
+  async refreshSession(): Promise<AuthUser | null> {
+    const res = await fetchJsonWithTimeout<{ ok?: boolean; user?: AuthUser | null }>(
+      getLiveApiUrl('/api/auth/me'),
+      { method: 'GET' },
+      3000,
+    );
+    if (!res.networkError && res.ok && res.data?.ok) {
+      if (res.data.user) {
+        saveSessionUser(res.data.user);
+        return res.data.user;
+      }
+    }
     return readSessionUser();
   },
 
@@ -548,7 +709,88 @@ export const devdnaClient: DevDnaClient = {
     };
   },
 
-  async getFullProfile(username: string): Promise<FullDeveloperBundle> {
-    return getFullPreviewProfile(username);
+  async getFullProfile(
+    username: string,
+    forceRefresh = false,
+  ): Promise<FullDeveloperBundle> {
+    const cleaned = username.trim().replace(/^@+/, '') || 'asbahkhan67-ctrl';
+    const lower = cleaned.toLowerCase();
+
+    // Keep synthetic campus demo handles deterministic locally so campus leaderboards stay 100% consistent
+    if (!SYNTHETIC_CAMPUS_HANDLES.has(lower)) {
+      const health = await getBackendHealth();
+      if (health.online) {
+        const query = forceRefresh ? '?force=1' : '';
+        const liveRes = await fetchJsonWithTimeout<{
+          ok?: boolean;
+          bundle?: FullDeveloperBundle;
+        }>(
+          getLiveApiUrl(`/api/profile/${encodeURIComponent(cleaned)}${query}`),
+          { method: 'GET' },
+          18_000,
+        );
+        if (liveRes.ok && liveRes.data?.ok && liveRes.data.bundle) {
+          return {
+            ...liveRes.data.bundle,
+            source: 'live-github',
+          };
+        }
+      }
+    }
+
+    return getFullPreviewProfile(cleaned);
+  },
+
+  async startLiveAnalysis(
+    username: string,
+    forceRefresh = false,
+  ): Promise<StartAnalysisResponse> {
+    const res = await fetchJsonWithTimeout<{
+      ok?: boolean;
+      jobId?: string;
+      username?: string;
+      cached?: boolean;
+      code?: string;
+      message?: string;
+      retryAfterSec?: number;
+    }>(
+      getLiveApiUrl('/api/analyze'),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, force: forceRefresh }),
+      },
+      6000,
+    );
+
+    if (res.networkError) {
+      return {
+        ok: false,
+        offline: true,
+        code: 'BACKEND_OFFLINE',
+        message: 'Live backend offline — using local preview engine.',
+      };
+    }
+
+    if (res.ok && res.data?.ok && res.data.jobId && res.data.username) {
+      return {
+        ok: true,
+        mode: 'live-sse',
+        jobId: res.data.jobId,
+        username: res.data.username,
+        cached: Boolean(res.data.cached),
+      };
+    }
+
+    return {
+      ok: false,
+      code: res.data?.code ?? 'UPSTREAM_ERROR',
+      message: res.data?.message ?? 'Unable to start live sequencing.',
+      retryAfterSec: res.data?.retryAfterSec,
+    };
+  },
+
+  getSseStreamUrl(jobId: string): string {
+    return getLiveApiUrl(`/api/analyze/${encodeURIComponent(jobId)}/stream`);
   },
 };

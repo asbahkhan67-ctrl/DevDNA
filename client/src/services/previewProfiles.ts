@@ -27,7 +27,28 @@ export interface FullDeveloperBundle {
   heatmap52w: HeatmapDatum[];
   universityAvgGenes: GeneScores;
   universityName: string;
+  source?: 'live-github' | 'preview';
+  analyzedAt?: string;
+  coachingNarrative?: string;
 }
+
+/**
+ * Showcase campus handles that intentionally represent demo university peers
+ * rather than external GitHub handles. All other handles route directly to the
+ * live Phase 7 GitHub crawler when the Express API is running.
+ */
+export const SYNTHETIC_CAMPUS_HANDLES = new Set<string>([
+  'ayesha-umw',
+  'hamza-umw',
+  'usman-umw',
+  'fatima-umw',
+  'bilal-umw',
+  'zainab-nust',
+  'saad-fast',
+  'hira-lums',
+  'omar-comsats',
+  'taha-uet',
+]);
 
 const UNIVERSITY_BENCHMARK_GENES: GeneScores = {
   pci: 58,
@@ -1420,6 +1441,7 @@ export function getFullPreviewProfile(rawHandle: string): FullDeveloperBundle {
     heatmap52w,
     universityAvgGenes: UNIVERSITY_BENCHMARK_GENES,
     universityName: exact ? bp.universityName : 'University of Mianwali',
+    source: 'preview',
   };
 
   if (PROFILE_CACHE.size >= 48) {

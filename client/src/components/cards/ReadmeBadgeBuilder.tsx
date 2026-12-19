@@ -63,12 +63,12 @@ export function buildSafeReadmeBadgeSvg(
   const topLangs = profile.languages.slice(0, 3);
   const langChipsXml = topLangs
     .map((lang, idx) => {
-      const x = 148 + idx * 112;
+      const x = 148 + idx * 124;
       const spec = getSharpLanguageSpec(lang.name);
       const color = safeHexColor(spec.color, '#38BDF8');
-      const label = escapeXml(`${lang.name.slice(0, 9)} ${Math.round(lang.percent)}%`);
+      const label = escapeXml(`${lang.name.slice(0, 11)} ${Math.round(lang.percent)}%`);
       return `<g transform="translate(${x}, 118)">
-        <rect width="104" height="22" rx="11" fill="#0A1328" stroke="${color}" stroke-opacity="0.45" />
+        <rect width="118" height="22" rx="11" fill="#0A1328" stroke="${color}" stroke-opacity="0.45" />
         <circle cx="12" cy="11" r="4" fill="${color}" />
         <text x="22" y="15" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600">${label}</text>
       </g>`;
@@ -310,12 +310,12 @@ export function ReadmeBadgeBuilder({ bundle }: ReadmeBadgeBuilderProps) {
           </text>
 
           {topLangs.map((lang, idx) => {
-            const x = 148 + idx * 112;
+            const x = 148 + idx * 124;
             const spec = getSharpLanguageSpec(lang.name);
             return (
               <g key={lang.name} transform={`translate(${x}, 118)`}>
                 <rect
-                  width="104"
+                  width="118"
                   height="22"
                   rx="11"
                   fill="#0A1328"
@@ -331,7 +331,7 @@ export function ReadmeBadgeBuilder({ bundle }: ReadmeBadgeBuilderProps) {
                   fontSize="10"
                   fontWeight="600"
                 >
-                  {lang.name.slice(0, 9)} {Math.round(lang.percent)}%
+                  {lang.name.slice(0, 11)} {Math.round(lang.percent)}%
                 </text>
               </g>
             );
@@ -390,7 +390,7 @@ export function ReadmeBadgeBuilder({ bundle }: ReadmeBadgeBuilderProps) {
             <Code2 className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
             README.md Markdown Embed
           </span>
-          <span className="font-mono-tabular text-[10px] text-slate-500">Live in Phase 7 API</span>
+          <span className="font-mono-tabular text-[10px] text-emerald-300">Live Express SVG API</span>
         </div>
         <code className="block overflow-x-auto whitespace-nowrap font-mono-tabular text-xs text-sky-200">
           {markdownSnippet}
@@ -442,6 +442,14 @@ export function ReadmeBadgeBuilder({ bundle }: ReadmeBadgeBuilderProps) {
             </>
           )}
         </button>
+        <a
+          href={`/api/badge/${encodedHandle}.svg?theme=${theme}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-medium text-emerald-200 transition-colors hover:bg-emerald-500/20"
+        >
+          Open Live .SVG Endpoint
+        </a>
       </div>
     </section>
   );

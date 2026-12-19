@@ -299,7 +299,7 @@ export function DashboardPage() {
               Battle DNA
             </Link>
             <Link
-              to={`/sequencing/${encodeURIComponent(safeUsername)}`}
+              to={`/sequencing/${encodeURIComponent(safeUsername)}?force=1`}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#070E1E] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/40 hover:text-white"
             >
               <RefreshCw className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
@@ -507,6 +507,24 @@ export function DashboardPage() {
                         {RARITY_LABEL[profile.rarity.tier]} · Top{' '}
                         {profile.rarity.sharePercent.toFixed(1)}%
                       </Badge>
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase tracking-wider',
+                          bundle.source === 'live-github'
+                            ? 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200'
+                            : 'border-white/10 bg-white/[0.04] text-slate-300',
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            'h-1.5 w-1.5 rounded-full',
+                            bundle.source === 'live-github'
+                              ? 'bg-emerald-400'
+                              : 'bg-sky-400',
+                          )}
+                        />
+                        {bundle.source === 'live-github' ? 'Live GitHub API' : 'Preview Lab'}
+                      </span>
                       <span className="font-mono-tabular text-xs text-slate-400">
                         1 in {profile.rarity.oneInX.toLocaleString('en-US')} devs
                       </span>
@@ -544,6 +562,15 @@ export function DashboardPage() {
                 <p className="mt-4 text-sm leading-relaxed text-slate-300">
                   {profile.profile.bio}
                 </p>
+              )}
+
+              {bundle.coachingNarrative && (
+                <div className="mt-3.5 rounded-2xl border border-sky-400/20 bg-sky-500/[0.06] px-4 py-3 text-xs leading-relaxed text-sky-100">
+                  <span className="mr-2 font-mono-tabular text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                    Genome Coach:
+                  </span>
+                  {bundle.coachingNarrative}
+                </div>
               )}
 
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/[0.08] pt-4 text-xs text-slate-400">

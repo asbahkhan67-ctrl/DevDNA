@@ -10,6 +10,7 @@ import {
 interface AuthState {
   user: AuthUser | null;
   loading: boolean;
+  hydrate: () => Promise<void>;
   signUp: (payload: SignUpPayload) => Promise<AuthResponse>;
   login: (payload: LoginPayload) => Promise<AuthResponse>;
   continueWithGithub: (handle?: string) => Promise<AuthResponse>;
@@ -19,6 +20,11 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set) => ({
   user: devdnaClient.getCurrentUser(),
   loading: false,
+
+  async hydrate() {
+    const synced = await devdnaClient.refreshSession();
+    set({ user: synced });
+  },
 
   async signUp(payload) {
     set({ loading: true });

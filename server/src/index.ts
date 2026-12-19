@@ -1,45 +1,108 @@
 import cors from 'cors';
-import dotenv from 'dotenv';
 import express from 'express';
 import helmet from 'helmet';
 import { SAMPLE_PRESET_LIST } from '@devdna/shared';
+import { env } from './config/env.js';
+import { closeDatabase, getDbMode, initDatabase } from './db/store.js';
+import {
+  globalApiLimiter,
+  globalErrorHandler,
+  optionalAuth,
+  sanitizeRequestBody,
+} from './middleware/security.js';
+import { analyzeRouter } from './routes/analyze.js';
+import { authRouter } from './routes/auth.js';
+import { campusRouter } from './routes/campus.js';
+import { profilesRouter } from './routes/profiles.js';
 
-dotenv.config();
+export function createApp() {
+  const app = express();
 
-const app = express();
-const PORT = Number(process.env.PORT ?? 5000);
-const CLIENT_URL = process.env.CLIENT_URL ?? 'http://localhost:5173';
+  // Behind Render/Vercel/reverse proxies in production
+  app.set('trust proxy', 1);
 
-app.use(helmet());
-app.use(
-  cors({
-    origin: CLIENT_URL,
-    credentials: true,
-  }),
-);
-app.use(express.json({ limit: '1mb' }));
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
 
-app.get('/api/health', (_req, res) => {
-  res.json({
-    ok: true,
-    service: 'devdna-api',
-    phase: 1,
-    timestamp: new Date().toISOString(),
+  app.use(
+    cors({
+      origin: env.clientUrl,
+      credentials: true,
+    }),
+  );
+
+  app.use(express.json({ limit: '256kb' }));
+  app.use(sanitizeRequestBody);
+  app.use('/api', globalApiLimiter);
+  app.use('/api', optionalAuth);
+
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      ok: true,
+      service: 'devdna-api',
+      phase: 7,
+      db: getDbMode(),
+      githubApi: env.githubToken ? 'graphql+rest' : 'public-rest',
+      oauthEnabled: Boolean(env.githubOAuth),
+      aiCoachEnabled: Boolean(env.geminiApiKey),
+      timestamp: new Date().toISOString(),
+    });
   });
-});
 
-app.get('/api/presets', (_req, res) => {
-  res.json({
-    presets: SAMPLE_PRESET_LIST.map((p) => ({
-      id: p.id,
-      label: p.label,
-      rarityTier: p.rarityTier,
-      devScore: p.genome.devScore,
-      archetype: p.genome.archetype,
-    })),
+  app.get('/api/presets', (_req, res) => {
+    res.json({
+      presets: SAMPLE_PRESET_LIST.map((p) => ({
+        id: p.id,
+        label: p.label,
+        rarityTier: p.rarityTier,
+        devScore: p.genome.devScore,
+        archetype: p.genome.archetype,
+      })),
+    });
   });
-});
 
-app.listen(PORT, () => {
-  console.log(`[DevDNA API] listening on http://localhost:${PORT}`);
-});
+  app.use('/api/auth', authRouter);
+  app.use('/api/analyze', analyzeRouter);
+  app.use('/api', profilesRouter);
+  app.use('/api', campusRouter);
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({
+      ok: false,
+      code: 'NOT_FOUND',
+      message: 'API route not found.',
+    });
+  });
+
+  app.use(globalErrorHandler);
+  return app;
+}
+
+async function bootstrap() {
+  await initDatabase();
+  const app = createApp();
+
+  const server = app.listen(env.port, () => {
+    console.log(
+      `[DevDNA API] Phase 7 live on http://localhost:${env.port} (db=${getDbMode()}, github=${env.githubToken ? 'graphql+rest' : 'public-rest'})`,
+    );
+  });
+
+  const shutdown = async (signal: string) => {
+    console.log(`[DevDNA API] Received ${signal}, shutting down cleanly...`);
+    server.close(async () => {
+      await closeDatabase();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+}
+
+if (env.nodeEnv !== 'test') {
+  void bootstrap();
+}
