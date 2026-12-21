@@ -46,38 +46,90 @@ function hashSeed(input: string): number {
 
 function buildPresetGenome(spec: PresetSpec): DnaRenderData {
   const seed = hashSeed(spec.username);
-  const totalRungs = 30;
+  const totalRungs = 18;
   const langColorMap = new Map(spec.languages.map((l) => [l.name, l.color]));
-  const startYear = Math.min(...spec.repos.map((r) => r.year));
-  const endYear = Math.max(...spec.repos.map((r) => r.year));
+  const sortedRepos = [...spec.repos].sort((a, b) => a.year - b.year || a.name.localeCompare(b.name));
+  const startYear = Math.min(...sortedRepos.map((r) => r.year));
+  const endYear = Math.max(...sortedRepos.map((r) => r.year));
 
+  // Distribute each unique repo across at most ONE slot (never repeating repo names)
+  const repoSlots = new Map<number, PresetSpec['repos'][number]>();
+  const usedSlots = new Set<number>();
+  for (let r = 0; r < sortedRepos.length && r < totalRungs; r++) {
+    let slot = Math.min(
+      totalRungs - 1,
+      Math.floor(((r + 0.5) / sortedRepos.length) * totalRungs),
+    );
+    while (usedSlots.has(slot) && slot < totalRungs - 1) slot++;
+    while (usedSlots.has(slot) && slot > 0) slot--;
+    usedSlots.add(slot);
+    repoSlots.set(slot, sortedRepos[r]);
+  }
+
+  const segmentSlots = totalRungs - repoSlots.size;
+  const segmentLangs: LanguageSlice[] = [];
+  for (const lang of spec.languages) {
+    const count = Math.max(1, Math.round((lang.percent / 100) * segmentSlots));
+    for (let k = 0; k < count && segmentLangs.length < segmentSlots; k++) {
+      segmentLangs.push(lang);
+    }
+  }
+  while (segmentLangs.length < segmentSlots) {
+    segmentLangs.push(spec.languages[segmentLangs.length % spec.languages.length]);
+  }
+
+  let segCursor = 0;
   const rungs: DnaRung[] = [];
   for (let i = 0; i < totalRungs; i++) {
     const normalizedY = i / (totalRungs - 1);
-    const repo = spec.repos[i % spec.repos.length];
-    const year = Math.round(startYear + normalizedY * (endYear - startYear));
-    const isMutation = Boolean(repo.mutations && repo.mutations.length > 0 && i % 6 === 3);
-    const thickness = 0.55 + (repo.pci / 100) * 0.78;
-    const radiusScale = 0.88 + (repo.pci / 100) * 0.28;
+    const repo = repoSlots.get(i);
     const angle = normalizedY * Math.PI * 2 * spec.twistRate + (seed % 360) * (Math.PI / 180);
 
-    rungs.push({
-      id: `${spec.username}-rung-${i}`,
-      index: i,
-      year,
-      normalizedY,
-      angle,
-      language: repo.lang,
-      color: langColorMap.get(repo.lang) ?? spec.palette.strandB,
-      thickness,
-      radiusScale,
-      repoName: repo.name,
-      repoTier: repo.tier,
-      pci: repo.pci,
-      commits: repo.commits + ((i * 17 + seed) % 45),
-      isMutation,
-      mutations: isMutation ? (repo.mutations ?? []) : [],
-    });
+    if (repo) {
+      const isMutation = Boolean(repo.mutations && repo.mutations.length > 0);
+      const thickness = 0.55 + (repo.pci / 100) * 0.78;
+      const radiusScale = 0.88 + (repo.pci / 100) * 0.28;
+
+      rungs.push({
+        id: `${spec.username}-rung-${i}`,
+        index: i,
+        kind: 'repo',
+        year: repo.year,
+        normalizedY,
+        angle,
+        language: repo.lang,
+        color: langColorMap.get(repo.lang) ?? spec.palette.strandB,
+        thickness,
+        radiusScale,
+        repoName: repo.name,
+        repoTier: repo.tier,
+        pci: repo.pci,
+        commits: repo.commits,
+        isMutation,
+        mutations: isMutation ? (repo.mutations ?? []) : [],
+      });
+    } else {
+      const slice = segmentLangs[segCursor++] ?? spec.languages[0];
+      const year = Math.round(startYear + normalizedY * (endYear - startYear));
+      rungs.push({
+        id: `${spec.username}-rung-${i}`,
+        index: i,
+        kind: 'language-segment',
+        year,
+        normalizedY,
+        angle,
+        language: slice.name,
+        color: slice.color,
+        thickness: Number((0.58 + slice.percent / 180).toFixed(2)),
+        radiusScale: 0.96,
+        repoName: `${slice.name} Skill Strand (${slice.percent}%)`,
+        repoTier: 'project',
+        pci: spec.genes.pci,
+        commits: Math.max(12, Math.round((slice.percent / 100) * 140)),
+        isMutation: false,
+        mutations: [],
+      });
+    }
   }
 
   const satellites: DnaSatellite[] = spec.satellites.map((sat, idx) => ({

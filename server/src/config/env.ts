@@ -39,6 +39,7 @@ const rawEnvSchema = z.object({
   GITHUB_CLIENT_SECRET: z.string().optional(),
   GITHUB_CALLBACK_URL: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
+  ADMIN_EMAILS: z.string().optional(),
 });
 
 const parsed = rawEnvSchema.parse(process.env);
@@ -75,6 +76,19 @@ const geminiApiKey = !isPlaceholder(parsed.GEMINI_API_KEY)
   ? parsed.GEMINI_API_KEY!.trim()
   : null;
 
+const configuredAdminEmails = (parsed.ADMIN_EMAILS ?? '')
+  .split(',')
+  .map((e) => e.trim().toLowerCase())
+  .filter((e) => e.length > 3 && e.includes('@'));
+
+// In production, never enable default admin emails; require explicit ADMIN_EMAILS env config.
+const adminEmails: readonly string[] =
+  configuredAdminEmails.length > 0
+    ? configuredAdminEmails
+    : isProduction
+      ? []
+      : ['admin@umw.edu.pk'];
+
 export const env = {
   port: parsed.PORT,
   nodeEnv: parsed.NODE_ENV,
@@ -94,4 +108,5 @@ export const env = {
         }
       : null,
   geminiApiKey,
+  adminEmails,
 } as const;

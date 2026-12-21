@@ -29,27 +29,24 @@ export interface TopProjectsSectionProps {
 
 const TIER_STYLES: Record<RepoTier, { label: string; badge: string; glow: string }> = {
   product: {
-    label: 'Product',
+    label: 'Production App',
     badge: 'border-amber-400/45 bg-amber-500/15 text-amber-200',
     glow: '#F59E0B',
   },
   project: {
-    label: 'Project',
+    label: 'Full Project',
     badge: 'border-sky-400/40 bg-sky-500/15 text-sky-200',
     glow: '#38BDF8',
   },
   practice: {
-    label: 'Practice',
-    badge: 'border-slate-400/30 bg-slate-500/15 text-slate-300',
+    label: 'Starter Repo',
+    badge: 'border-slate-300/30 bg-slate-500/15 text-slate-200',
     glow: '#94A3B8',
   },
 };
 
 /**
- * Top Flagship Repositories & Project Complexity Index (Proposal Objective #6).
- * Uses our banked 21st.dev TiltGlowCardSlot with PCI fairness breakdown,
- * engineering maturity flags (CI, Tests, Docker, License, Releases), and
- * click-to-focus linkage into the live Sticky 3D DNA helix.
+ * Top Flagship Repositories & Project Depth Breakdown.
  */
 export function TopProjectsSection({
   repos,
@@ -59,31 +56,34 @@ export function TopProjectsSection({
   className,
 }: TopProjectsSectionProps) {
   return (
-    <section aria-label="Top Projects and Complexity Index" className={cn('space-y-5', className)}>
+    <section aria-label="Top Original Projects" className={cn('space-y-5', className)}>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-300">
-            PROJECT COMPLEXITY INDEX (TOP-5 FAIRNESS)
+            TOP ORIGINAL PROJECTS
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-white">
-            Flagship Repositories
+            Best Repositories Built
           </h2>
+          <p className="mt-1 text-xs text-slate-300">
+            Ranked by code structure, documentation, and real polish—forked repos are excluded.
+          </p>
         </div>
 
         {/* Tier distribution summary pills */}
         <div className="flex flex-wrap items-center gap-2 font-mono-tabular text-[11px]">
-          <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-amber-200">
-            {repoCountsByTier.product} Product
+          <span className="rounded-full border border-amber-400/35 bg-amber-500/12 px-2.5 py-1 text-amber-200">
+            {repoCountsByTier.product} Production
           </span>
-          <span className="rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 text-sky-200">
-            {repoCountsByTier.project} Project
+          <span className="rounded-full border border-sky-400/30 bg-sky-500/12 px-2.5 py-1 text-sky-200">
+            {repoCountsByTier.project} Full Projects
           </span>
-          <span className="rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 text-slate-300">
-            {repoCountsByTier.practice} Practice
+          <span className="rounded-full border border-sky-200/18 bg-white/[0.06] px-2.5 py-1 text-slate-200">
+            {repoCountsByTier.practice} Starter
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-emerald-200">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-500/12 px-2.5 py-1 text-emerald-200">
             <FileText className="h-3 w-3" aria-hidden="true" />
-            Avg README {avgReadmeQuality}/100
+            Avg README {Math.round(avgReadmeQuality <= 1 ? avgReadmeQuality * 100 : avgReadmeQuality)}/100
           </span>
         </div>
       </div>
@@ -118,11 +118,11 @@ export function TopProjectsSection({
               badge={
                 <span
                   className={cn(
-                    'inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase tracking-wider',
+                    'inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold',
                     tier.badge,
                   )}
                 >
-                  {tier.label} · PCI {repo.pci}
+                  {tier.label} · Depth {repo.pci}/100
                 </span>
               }
               subtitle={

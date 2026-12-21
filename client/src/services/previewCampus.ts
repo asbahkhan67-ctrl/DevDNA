@@ -285,22 +285,22 @@ export interface PresetMatchup {
 
 export const PRESET_MATCHUPS: PresetMatchup[] = [
   {
-    label: 'UMW Campus Derby',
-    subtitle: '@asbahkhan67-ctrl vs @ayesha-umw',
-    a: 'asbahkhan67-ctrl',
-    b: 'ayesha-umw',
-  },
-  {
-    label: 'Student vs Legend',
+    label: 'Student vs Legend (Live)',
     subtitle: '@asbahkhan67-ctrl vs @gaearon',
     a: 'asbahkhan67-ctrl',
     b: 'gaearon',
   },
   {
-    label: 'Kernel vs Design UI',
+    label: 'Kernel vs Design UI (Live)',
     subtitle: '@torvalds vs @shadcn',
     a: 'torvalds',
     b: 'shadcn',
+  },
+  {
+    label: 'UMW Campus Derby',
+    subtitle: '@asbahkhan67-ctrl vs @ayesha-umw',
+    a: 'asbahkhan67-ctrl',
+    b: 'ayesha-umw',
   },
   {
     label: 'Systems Showdown',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  SAMPLE_PRESET_LIST,
   compareDnaProfiles,
   encodeDnaRenderData,
   evaluateReadmeQuality,
@@ -45,11 +46,31 @@ describe('DevDNA Pure Scoring Engine', () => {
     expect(profile.rhythm.notEnoughData).toBe(false);
     expect(profile.dominantFamily).toBe('Web');
     expect(profile.languages[0].name).toBe('TypeScript');
-    // CSS should be filtered out of core languages dominance
-    expect(profile.languages.some((l) => l.name === 'CSS')).toBe(false);
+    // CSS & HTML are now first-class detected languages in Language Genome
+    expect(profile.languages.some((l) => l.name === 'CSS')).toBe(true);
     expect(profile.allLanguages.some((l) => l.name === 'CSS')).toBe(true);
     expect(profile.devScore).toBeGreaterThan(600);
     expect(profile.archetype.title).toContain('Nocturnal');
+  });
+
+  it('prevents small binary/asset-heavy repos from inflating language percentages', () => {
+    const skewed = scoreRawGenome({
+      ...NIGHT_OWL_ARCHITECT_FIXTURE,
+      repos: [
+        ...NIGHT_OWL_ARCHITECT_FIXTURE.repos,
+        {
+          ...NIGHT_OWL_ARCHITECT_FIXTURE.repos[0],
+          name: 'tiny-java-homework-with-jars',
+          fullName: 'dev/tiny-java-homework-with-jars',
+          primaryLanguage: 'Java',
+          languages: {},
+          diskUsageKb: 18_000, // 18 MB of screenshots/JARs, zero exact byte map
+        },
+      ],
+    });
+    const javaSlice = skewed.languages.find((l) => l.name === 'Java');
+    expect((javaSlice?.percent ?? 0)).toBeLessThan(12);
+    expect(skewed.languages[0].name).toBe('TypeScript');
   });
 
   it('accurately identifies Early Bird & Maintainer collaboration style', () => {
@@ -129,5 +150,20 @@ describe('DevDNA Pure Scoring Engine', () => {
     const r2 = encodeDnaRenderData(p2, NIGHT_OWL_ARCHITECT_FIXTURE);
     expect(r1).toEqual(r2);
     expect(r1.satellites.length).toBeGreaterThan(0);
+  });
+
+  it('never repeats repository names across DNA rungs for live profiles or presets', () => {
+    const profile = scoreRawGenome(NIGHT_OWL_ARCHITECT_FIXTURE);
+    const dna = encodeDnaRenderData(profile, NIGHT_OWL_ARCHITECT_FIXTURE);
+    const repoRungs = dna.rungs.filter((r) => r.kind === 'repo');
+    const uniqueNames = new Set(repoRungs.map((r) => r.repoName.toLowerCase()));
+    expect(repoRungs.length).toBeGreaterThan(0);
+    expect(uniqueNames.size).toBe(repoRungs.length);
+
+    for (const preset of SAMPLE_PRESET_LIST) {
+      const presetRepoRungs = preset.genome.rungs.filter((r) => r.kind === 'repo');
+      const presetUnique = new Set(presetRepoRungs.map((r) => r.repoName.toLowerCase()));
+      expect(presetUnique.size).toBe(presetRepoRungs.length);
+    }
   });
 });

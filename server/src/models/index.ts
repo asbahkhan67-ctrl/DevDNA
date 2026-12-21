@@ -26,6 +26,7 @@ export interface DeveloperDocument {
   rhythmLabel: string;
   devScorePercentile: number;
   source: 'live-github' | 'seed';
+  hidden?: boolean;
   rawGenome: RawGenome;
   profile: DnaProfile;
   dna: DnaRenderData;
@@ -49,6 +50,7 @@ const DeveloperSchema = new Schema<DeveloperDocument>(
     rhythmLabel: { type: String, default: 'Free Spirit' },
     devScorePercentile: { type: Number, default: 50 },
     source: { type: String, enum: ['live-github', 'seed'], default: 'live-github' },
+    hidden: { type: Boolean, default: false, index: true },
     rawGenome: { type: Schema.Types.Mixed, required: true },
     profile: { type: Schema.Types.Mixed, required: true },
     dna: { type: Schema.Types.Mixed, required: true },

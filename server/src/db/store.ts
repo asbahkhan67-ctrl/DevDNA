@@ -133,6 +133,9 @@ const MAX_MEM_BATTLES = 200;
 const memDevelopers = new Map<string, DeveloperDocument>();
 const memUsersByEmail = new Map<string, StoredUserRecord>();
 const memUsersById = new Map<string, StoredUserRecord>();
+const memUniversities = new Map<string, UniversityDocument>(
+  DEFAULT_UNIVERSITIES.map((u) => [u.slug, { ...u }]),
+);
 const memBattles: BattleRecordDocument[] = [];
 let memPopStats: PopulationStatsSnapshot = structuredClone(DEFAULT_POPULATION_STATS);
 let mongoConnected = false;
@@ -209,9 +212,9 @@ export const dbStore = {
   async listUniversities(): Promise<UniversityDocument[]> {
     if (mongoConnected) {
       const docs = await UniversityModel.find().lean<UniversityDocument[]>();
-      return docs.length > 0 ? docs : DEFAULT_UNIVERSITIES;
+      return docs.length > 0 ? docs : Array.from(memUniversities.values());
     }
-    return DEFAULT_UNIVERSITIES;
+    return Array.from(memUniversities.values());
   },
 
   async findUniversity(slug: string): Promise<UniversityDocument | null> {
@@ -220,7 +223,7 @@ export const dbStore = {
       const doc = await UniversityModel.findOne({ slug: clean }).lean<UniversityDocument | null>();
       if (doc) return doc;
     }
-    return DEFAULT_UNIVERSITIES.find((u) => u.slug === clean) ?? null;
+    return memUniversities.get(clean) ?? null;
   },
 
   async getPopulationStats(): Promise<PopulationStatsSnapshot> {
@@ -399,5 +402,80 @@ export const dbStore = {
     }
     if (memBattles.length >= MAX_MEM_BATTLES) memBattles.shift();
     memBattles.push(record);
+  },
+
+  /* ========================================================================
+     Admin Moderation & Telemetry Store Operations
+     ======================================================================== */
+
+  async setDeveloperVisibility(
+    username: string,
+    hidden: boolean,
+  ): Promise<DeveloperDocument | null> {
+    const key = username.trim().toLowerCase();
+    if (mongoConnected) {
+      return DeveloperModel.findOneAndUpdate(
+        { usernameLower: key },
+        { $set: { hidden } },
+        { new: true },
+      ).lean<DeveloperDocument | null>();
+    }
+    const existing = memDevelopers.get(key);
+    if (!existing) return null;
+    const updated: DeveloperDocument = { ...existing, hidden };
+    memDevelopers.set(key, updated);
+    return updated;
+  },
+
+  async deleteDeveloper(username: string): Promise<boolean> {
+    const key = username.trim().toLowerCase();
+    if (mongoConnected) {
+      const res = await DeveloperModel.deleteOne({ usernameLower: key });
+      return (res.deletedCount ?? 0) > 0;
+    }
+    return memDevelopers.delete(key);
+  },
+
+  async addUniversity(uni: UniversityDocument): Promise<UniversityDocument> {
+    const clean: UniversityDocument = {
+      ...uni,
+      slug: uni.slug.trim().toLowerCase(),
+    };
+    if (mongoConnected) {
+      await UniversityModel.updateOne(
+        { slug: clean.slug },
+        { $set: clean },
+        { upsert: true },
+      );
+      return clean;
+    }
+    memUniversities.set(clean.slug, clean);
+    return clean;
+  },
+
+  async listUsers(limit = 100): Promise<PublicAuthUser[]> {
+    const safeLimit = Math.min(200, Math.max(1, limit));
+    if (mongoConnected) {
+      const docs = await UserAccountModel.find()
+        .sort({ createdAt: -1 })
+        .limit(safeLimit)
+        .lean<(UserAccountDocument & { _id: mongoose.Types.ObjectId })[]>();
+      return docs.map((d) => toPublicUser({ ...d, id: String(d._id) }));
+    }
+    return Array.from(memUsersById.values())
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, safeLimit)
+      .map(toPublicUser);
+  },
+
+  async listRecentBattles(limit = 25): Promise<BattleRecordDocument[]> {
+    const safeLimit = Math.min(100, Math.max(1, limit));
+    if (mongoConnected) {
+      return BattleRecordModel.find()
+        .sort({ createdAt: -1 })
+        .limit(safeLimit)
+        .lean<BattleRecordDocument[]>();
+    }
+    return [...memBattles].reverse().slice(0, safeLimit);
   },
 };

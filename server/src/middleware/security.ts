@@ -186,6 +186,26 @@ export function requireAuth(
   next();
 }
 
+export function requireAdmin(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): void {
+  if (!req.auth) {
+    res.status(401).json({ ok: false, code: 'UNAUTHENTICATED', message: 'Admin sign-in required.' });
+    return;
+  }
+  if (req.auth.role !== 'admin') {
+    res.status(403).json({
+      ok: false,
+      code: 'FORBIDDEN',
+      message: 'Admin privileges are required to access this endpoint.',
+    });
+    return;
+  }
+  next();
+}
+
 export const globalApiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 240,
@@ -219,6 +239,18 @@ export const analyzeRateLimiter = rateLimit({
     ok: false,
     code: 'RATE_LIMITED',
     message: 'Genome analysis rate limit reached. Please try again in a few minutes.',
+  },
+});
+
+export const adminRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    code: 'RATE_LIMITED',
+    message: 'Admin API rate limit reached. Please try again shortly.',
   },
 });
 

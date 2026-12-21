@@ -67,7 +67,7 @@ export function AuthPage({ initialMode = 'signup' }: AuthPageProps) {
   // Form fields
   const [fullName, setFullName] = useState('');
   const [githubUsername, setGithubUsername] = useState('');
-  const [universitySlug, setUniversitySlug] = useState(UNIVERSITIES[0].slug);
+  const [universitySlug, setUniversitySlug] = useState('');
   const [uniDropdownOpen, setUniDropdownOpen] = useState(false);
   const [uniSearch, setUniSearch] = useState('');
   const [email, setEmail] = useState('');
@@ -143,7 +143,10 @@ export function AuthPage({ initialMode = 'signup' }: AuthPageProps) {
   );
 
   const selectedUniversity = useMemo(
-    () => UNIVERSITIES.find((u) => u.slug === universitySlug) ?? UNIVERSITIES[0],
+    () =>
+      universitySlug
+        ? UNIVERSITIES.find((u) => u.slug === universitySlug) ?? null
+        : null,
     [universitySlug],
   );
 
@@ -282,7 +285,7 @@ export function AuthPage({ initialMode = 'signup' }: AuthPageProps) {
                       @{ghValidation?.cleaned || 'your-github-handle'}
                     </p>
                     <p className="truncate text-xs text-slate-300">
-                      {selectedUniversity.name}
+                      {selectedUniversity?.name ?? 'Independent Developer (No campus selected)'}
                     </p>
                   </div>
                 </div>
@@ -519,16 +522,32 @@ export function AuthPage({ initialMode = 'signup' }: AuthPageProps) {
                       )}
                     </div>
 
-                    {/* Searchable University Selector (University of Mianwali Featured!) */}
+                    {/* Optional Searchable University Selector */}
                     <div ref={uniBoxRef} className="relative">
                       <label
                         htmlFor="auth-university-trigger"
                         className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-300"
                       >
-                        <span>University / Campus</span>
-                        <span className="font-mono-tabular text-[10px] text-amber-300/90">
-                          For Leaderboard
+                        <span>
+                          University / Campus{' '}
+                          <span className="font-normal text-slate-500">(Optional)</span>
                         </span>
+                        {selectedUniversity ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUniversitySlug('');
+                              setUniDropdownOpen(false);
+                            }}
+                            className="cursor-pointer font-mono-tabular text-[10px] text-sky-300 hover:underline"
+                          >
+                            Clear
+                          </button>
+                        ) : (
+                          <span className="font-mono-tabular text-[10px] text-slate-400">
+                            Skip anytime
+                          </span>
+                        )}
                       </label>
                       <button
                         id="auth-university-trigger"
@@ -539,10 +558,22 @@ export function AuthPage({ initialMode = 'signup' }: AuthPageProps) {
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
                           <GraduationCap
-                            className="h-4 w-4 shrink-0 text-amber-300"
+                            className={cn(
+                              'h-4 w-4 shrink-0',
+                              selectedUniversity ? 'text-amber-300' : 'text-slate-500',
+                            )}
                             aria-hidden="true"
                           />
-                          <span className="truncate">{selectedUniversity.name}</span>
+                          <span
+                            className={cn(
+                              'truncate',
+                              !selectedUniversity && 'text-slate-400',
+                            )}
+                          >
+                            {selectedUniversity
+                              ? selectedUniversity.name
+                              : 'None — Skip (Independent Developer)'}
+                          </span>
                         </span>
                         <ChevronDown
                           className={cn(
@@ -573,12 +604,42 @@ export function AuthPage({ initialMode = 'signup' }: AuthPageProps) {
                             role="listbox"
                             className="max-h-48 divide-y divide-white/[0.04] overflow-y-auto p-1"
                           >
+                            <li>
+                              <button
+                                type="button"
+                                role="option"
+                                aria-selected={!universitySlug}
+                                onClick={() => {
+                                  setUniversitySlug('');
+                                  setUniDropdownOpen(false);
+                                  setUniSearch('');
+                                  triggerWavePulse();
+                                }}
+                                className={cn(
+                                  'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors',
+                                  !universitySlug
+                                    ? 'bg-sky-500/15 text-sky-100'
+                                    : 'text-slate-300 hover:bg-white/[0.06]',
+                                )}
+                              >
+                                <span className="min-w-0">
+                                  <span className="block truncate font-medium">
+                                    None — Skip University (Independent Developer)
+                                  </span>
+                                  <span className="block truncate text-[10px] text-slate-400">
+                                    You can join a campus leaderboard later
+                                  </span>
+                                </span>
+                              </button>
+                            </li>
                             {filteredUniversities.length === 0 ? (
                               <li className="px-3 py-3 text-center text-xs text-slate-400">
                                 No matching universities.
                               </li>
                             ) : (
-                              filteredUniversities.map((uni) => {
+                              filteredUniversities
+                                .filter((u) => u.slug !== 'independent-developer')
+                                .map((uni) => {
                                 const isChosen = uni.slug === universitySlug;
                                 return (
                                   <li key={uni.slug}>
@@ -785,8 +846,8 @@ export function AuthPage({ initialMode = 'signup' }: AuthPageProps) {
                 aria-hidden="true"
               />
               <span>
-                Frontend preview mode stores passwords salted &amp; PBKDF2-SHA256 hashed
-                locally (zero plaintext). Phase 7 connects live Express JWT + MongoDB.
+                Secured with HttpOnly JWT + bcryptjs via the DevDNA Express API (with salted
+                PBKDF2 local fallback when offline — zero plaintext passwords).
               </span>
             </div>
           </div>

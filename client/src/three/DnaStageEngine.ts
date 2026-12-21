@@ -130,6 +130,7 @@ export class DnaStageEngine {
   private pointerInside = false;
   private pointerDownPos = new THREE.Vector2();
   private hoveredIndex = -1;
+  private hoverMissTimer = 0;
   private selectedIndex = -1;
 
   // State & GSAP scalars
@@ -463,10 +464,17 @@ export class DnaStageEngine {
     this.renderer.setAnimationLoop(this.animate);
   }
 
-  /** Samples an airy, cleanly spaced set of 18 representative rungs across the helix. */
+  /** Samples an airy, cleanly spaced set of up to 18 unique rungs across the helix. */
   private sampleCleanRungs(genome: DnaRenderData): DnaRung[] {
     const src = genome.rungs;
-    if (src.length <= DISPLAY_RUNG_COUNT) return src;
+    if (src.length === 0) return [];
+    if (src.length <= DISPLAY_RUNG_COUNT) {
+      return src.map((base, i) => ({
+        ...base,
+        normalizedY:
+          src.length === 1 ? 0.5 : 0.04 + (i / (src.length - 1)) * 0.92,
+      }));
+    }
     const picked: DnaRung[] = [];
     for (let i = 0; i < DISPLAY_RUNG_COUNT; i++) {
       const idx = Math.round((i / (DISPLAY_RUNG_COUNT - 1)) * (src.length - 1));
@@ -1177,11 +1185,24 @@ export class DnaStageEngine {
       this.raycaster.setFromCamera(this.pointerNdc, this.camera);
       const hits = this.raycaster.intersectObject(this.hitRungMesh, false);
       const hitIdx = hits.length > 0 && hits[0].instanceId !== undefined ? hits[0].instanceId : -1;
-      if (hitIdx !== this.hoveredIndex) {
-        this.hoveredIndex = hitIdx;
-        this.renderer.domElement.style.cursor = hitIdx !== -1 ? 'pointer' : 'grab';
-        this.callbacks.onHoverRung(hitIdx !== -1 ? (this.displayRungs[hitIdx] ?? null) : null);
-        this.updateRungInstances();
+      if (hitIdx !== -1) {
+        this.hoverMissTimer = 0;
+        if (hitIdx !== this.hoveredIndex) {
+          this.hoveredIndex = hitIdx;
+          this.renderer.domElement.style.cursor = 'pointer';
+          this.callbacks.onHoverRung(this.displayRungs[hitIdx] ?? null);
+          this.updateRungInstances();
+        }
+      } else if (this.hoveredIndex !== -1) {
+        // Brief grace window prevents flicker as a gently rotating rung passes under a stationary cursor
+        this.hoverMissTimer += dt;
+        if (this.hoverMissTimer >= 0.14) {
+          this.hoverMissTimer = 0;
+          this.hoveredIndex = -1;
+          this.renderer.domElement.style.cursor = 'grab';
+          this.callbacks.onHoverRung(null);
+          this.updateRungInstances();
+        }
       }
     }
 

@@ -29,7 +29,7 @@ const signupSchema = z.object({
   email: z.string().min(5).max(254),
   password: z.string().min(8).max(128),
   githubUsername: z.string().min(1).max(40),
-  universitySlug: z.string().min(2).max(80),
+  universitySlug: z.string().max(80).optional().default(''),
 });
 
 const loginSchema = z.object({
@@ -92,13 +92,23 @@ authRouter.post('/signup', authRateLimiter, async (req, res, next) => {
       return;
     }
 
-    const uni = await dbStore.findUniversity(parsed.data.universitySlug);
+    const requestedUniSlug = (parsed.data.universitySlug ?? '').trim().toLowerCase();
+    const uni = requestedUniSlug
+      ? await dbStore.findUniversity(requestedUniSlug)
+      : {
+          slug: 'independent-developer',
+          name: 'Independent Developer',
+          domain: 'github.com',
+          country: 'Global',
+          city: 'Remote',
+          featured: false,
+        };
     if (!uni) {
       res.status(400).json({
         ok: false,
         code: 'INVALID_INPUT',
         field: 'universitySlug',
-        message: 'Please select a valid university from the list.',
+        message: 'Please select a valid university from the list, or leave it blank.',
       });
       return;
     }
@@ -115,6 +125,9 @@ authRouter.post('/signup', authRateLimiter, async (req, res, next) => {
     }
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const assignedRole: 'user' | 'admin' = env.adminEmails.includes(email)
+      ? 'admin'
+      : 'user';
     const created = await dbStore.createUser({
       fullName,
       emailLower: email,
@@ -123,7 +136,7 @@ authRouter.post('/signup', authRateLimiter, async (req, res, next) => {
       universitySlug: uni.slug,
       universityName: uni.name,
       githubVerified: false,
-      role: 'user',
+      role: assignedRole,
     });
 
     const token = signAuthToken({

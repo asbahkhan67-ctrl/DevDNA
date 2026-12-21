@@ -20,6 +20,13 @@ export interface LanguageGenomeMapProps {
  * Clicking any chromosome segment or language pill isolates those exact glowing
  * coupler rings on the live Sticky 3D Smoked-Glass DNA helix.
  */
+function formatCodeSize(bytes: number | undefined): string {
+  if (bytes === undefined || !Number.isFinite(bytes) || bytes <= 0) return '';
+  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} KB`;
+  return `${bytes} B`;
+}
+
 export function LanguageGenomeMap({
   languages,
   dominantFamily,
@@ -30,20 +37,24 @@ export function LanguageGenomeMap({
 }: LanguageGenomeMapProps) {
   return (
     <section
-      aria-label="Language Genome Map"
+      aria-label="Programming Languages Breakdown"
       className={cn(
-        'rounded-2xl border border-sky-300/12 bg-[#070E1E]/85 p-5 shadow-[0_18px_48px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:p-6',
+        'rounded-2xl border border-sky-200/16 bg-[#0F182B]/92 p-5 shadow-[0_14px_38px_rgba(2,6,23,0.48)] backdrop-blur-xl sm:p-6',
         className,
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-300">
-            LANGUAGE CHROMOSOME MAP
+            PROGRAMMING LANGUAGES
           </p>
           <h3 className="mt-0.5 font-display text-xl font-bold text-white">
-            Recency-Weighted Stack
+            What Languages They Code In Most
           </h3>
+          <p className="mt-1 text-xs text-slate-300">
+            Weighted toward recent projects so current skills stand out. Click any language below to
+            highlight it on the 3D DNA.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -121,8 +132,10 @@ export function LanguageGenomeMap({
                   <span className="block truncate text-sm font-semibold text-slate-100">
                     {lang.name}
                   </span>
-                  <span className="block font-mono-tabular text-[10px] text-slate-400">
-                    Since {lang.firstSeenYear}
+                  <span className="block font-mono-tabular text-[11px] text-slate-300">
+                    {formatCodeSize(lang.bytes)
+                      ? `${formatCodeSize(lang.bytes)} · Since ${lang.firstSeenYear}`
+                      : `Since ${lang.firstSeenYear}`}
                   </span>
                 </div>
               </div>

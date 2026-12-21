@@ -46,6 +46,7 @@ export interface LanguageSlice {
 export interface DnaRung {
   id: string;
   index: number;
+  kind?: 'repo' | 'language-segment';
   year: number;
   normalizedY: number;
   angle: number;

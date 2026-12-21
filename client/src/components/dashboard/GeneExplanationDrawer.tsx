@@ -14,6 +14,7 @@ export interface GeneMetaSpec {
   key: GeneKey;
   label: string;
   shortLabel: string;
+  plainMeaning: string;
   weight: string;
   accent: string;
   formulaSummary: string;
@@ -22,54 +23,60 @@ export interface GeneMetaSpec {
 export const GENE_META_MAP: Record<GeneKey, GeneMetaSpec> = {
   pci: {
     key: 'pci',
-    label: 'Project Complexity Index',
-    shortLabel: 'Complexity (PCI)',
-    weight: '28% of DevScore',
+    label: 'Project Depth (PCI)',
+    shortLabel: 'Project Depth',
+    plainMeaning: 'How complete & production-ready your top 5 projects are',
+    weight: '25% of Score',
     accent: '#3B82F6',
     formulaSummary:
       'Top-5 weighted repo score across source file depth, dependencies, README quality, CI, tests, Docker, and releases—so homework repos never drag down flagship builds.',
   },
   lvs: {
     key: 'lvs',
-    label: 'Learning Velocity Score',
-    shortLabel: 'Learning (LVS)',
-    weight: '18% of DevScore',
+    label: 'Learning Speed (LVS)',
+    shortLabel: 'Learning Speed',
+    plainMeaning: 'How steadily you adopt new languages & frameworks',
+    weight: '20% of Score',
     accent: '#38BDF8',
     formulaSummary:
       'Measures new languages, frameworks, and tools parsed from manifests (package.json, pyproject.toml, Cargo.toml, etc.) weighted by recency momentum.',
   },
   collab: {
     key: 'collab',
-    label: 'Collaboration DNA',
-    shortLabel: 'Collaboration',
-    weight: '18% of DevScore',
+    label: 'Teamwork & Open Source',
+    shortLabel: 'Teamwork',
+    plainMeaning: 'Merged pull requests, code reviews & collaboration',
+    weight: '20% of Score',
     accent: '#34D399',
     formulaSummary:
       'Scores external merged PRs, code reviews given, unique collaborators, organization memberships, and community stars/forks.',
   },
   consistency: {
     key: 'consistency',
-    label: 'Commit Consistency',
+    label: 'Coding Consistency',
     shortLabel: 'Consistency',
-    weight: '16% of DevScore',
+    plainMeaning: 'Steady weekly coding habit & longest commit streak',
+    weight: '15% of Score',
     accent: '#F59E0B',
     formulaSummary:
       'Combines active-weeks ratio, longest sustained streak, and anti-burstiness Gini stability across your 52-week contribution cadence.',
   },
   diversity: {
     key: 'diversity',
-    label: 'Language Diversity',
-    shortLabel: 'Diversity',
-    weight: '10% of DevScore',
+    label: 'Skill Variety',
+    shortLabel: 'Skill Variety',
+    plainMeaning: 'Balance across multiple languages & tech ecosystems',
+    weight: '10% of Score',
     accent: '#C084FC',
     formulaSummary:
-      'Normalized Shannon Entropy across recency-weighted code bytes (excluding markup/config noise) plus cross-paradigm breadth.',
+      'Normalized Shannon Entropy across recency-weighted code bytes (including web languages like CSS/HTML) plus cross-ecosystem breadth.',
   },
   impact: {
     key: 'impact',
-    label: 'Ecosystem Impact',
-    shortLabel: 'Impact',
-    weight: '10% of DevScore',
+    label: 'Community Reach',
+    shortLabel: 'Community Reach',
+    plainMeaning: 'Stars, forks & followers earned on original projects',
+    weight: '10% of Score',
     accent: '#FB7185',
     formulaSummary:
       'Logarithmic scaling of stars, forks, followers, and owned repositories attracting external contributors.',

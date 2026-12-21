@@ -54,27 +54,31 @@ export function RadialCommitClock({ rhythm, className }: RadialCommitClockProps)
   return (
     <div
       className={cn(
-        'rounded-2xl border border-sky-300/12 bg-[#070E1E]/85 p-5 shadow-[0_18px_48px_rgba(0,0,0,0.55)] backdrop-blur-xl',
+        'rounded-2xl border border-sky-200/16 bg-[#0F182B]/92 p-5 shadow-[0_14px_38px_rgba(2,6,23,0.48)] backdrop-blur-xl',
         className,
       )}
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-300">
-            24-HOUR BIOMETRIC CLOCK
+            DAILY CODING SCHEDULE
           </p>
           <h3 className="mt-0.5 font-display text-lg font-bold text-white">
             {rhythm.label}
             {rhythm.secondaryLabel && (
-              <span className="ml-2 text-xs font-normal text-slate-400">
+              <span className="ml-2 text-xs font-normal text-slate-300">
                 · {rhythm.secondaryLabel}
               </span>
             )}
           </h3>
+          <p className="mt-1 text-xs text-slate-300">
+            Longer bars show the hours of the day this developer writes the most code—hover any bar
+            to inspect.
+          </p>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 font-mono-tabular text-xs font-semibold text-amber-200">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/12 px-3 py-1 font-mono-tabular text-xs font-semibold text-amber-200">
           <Flame className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
           Peak {formatHour(rhythm.peakHour)}
         </div>

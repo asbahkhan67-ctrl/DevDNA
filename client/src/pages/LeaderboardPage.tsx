@@ -88,10 +88,10 @@ export function LeaderboardPage() {
   const highlightId = user ? user.githubUsername.toLowerCase() : 'asbahkhan67-ctrl';
 
   return (
-    <main className="min-h-screen bg-[#030712] pt-24 pb-24 text-[#F3F6FC]">
+    <main className="min-h-screen bg-[#070D1A] pt-24 pb-24 text-[#F8FAFC]">
       <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
         {/* Hero Header */}
-        <section className="relative overflow-hidden rounded-3xl border border-sky-300/14 bg-[#060C1B]/90 p-6 sm:p-8">
+        <section className="relative overflow-hidden rounded-3xl border border-sky-200/18 bg-[#0E172A]/95 p-6 shadow-[0_18px_46px_rgba(2,6,23,0.5)] sm:p-8">
           <BorderBeam size={130} duration={10} colorFrom="#F59E0B" colorTo="#38BDF8" />
 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">

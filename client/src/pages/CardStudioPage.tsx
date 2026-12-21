@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { toPng } from 'html-to-image';
 import {
   AlertTriangle,
@@ -8,6 +9,8 @@ import {
   Copy,
   Download,
   Dna,
+  Flashlight,
+  FlashlightOff,
   Loader2,
   RotateCw,
   Sparkles,
@@ -31,6 +34,7 @@ import {
   sanitizeFilename,
 } from '@/lib/security';
 import { cn } from '@/lib/utils';
+import { devdnaClient } from '@/services/devdnaClient';
 import {
   getFullPreviewProfile,
   type FullDeveloperBundle,
@@ -87,13 +91,13 @@ const EXPORT_FORMATS: ExportFormatSpec[] = [
   },
 ];
 
-const GENE_META: Array<{ key: GeneKey; label: string; color: string }> = [
-  { key: 'pci', label: 'Project Complexity', color: '#38BDF8' },
-  { key: 'lvs', label: 'Learning Velocity', color: '#60A5FA' },
-  { key: 'collab', label: 'Collaboration DNA', color: '#34D399' },
-  { key: 'consistency', label: 'Commit Consistency', color: '#F59E0B' },
-  { key: 'diversity', label: 'Language Diversity', color: '#A78BFA' },
-  { key: 'impact', label: 'Community Impact', color: '#FB7185' },
+const GENE_META: Array<{ key: GeneKey; label: string; short: string; color: string }> = [
+  { key: 'pci', label: 'Project Depth', short: 'Project Depth', color: '#38BDF8' },
+  { key: 'lvs', label: 'Learning Speed', short: 'Learning Speed', color: '#60A5FA' },
+  { key: 'collab', label: 'Teamwork', short: 'Teamwork', color: '#34D399' },
+  { key: 'consistency', label: 'Consistency', short: 'Consistency', color: '#F59E0B' },
+  { key: 'diversity', label: 'Skill Variety', short: 'Skill Variety', color: '#A78BFA' },
+  { key: 'impact', label: 'Community Reach', short: 'Reach', color: '#FB7185' },
 ];
 
 const RARITY_LABELS: Record<RarityTier, string> = {
@@ -113,11 +117,28 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+function formatCleanUniversity(name: string): string {
+  if (!name || name.toLowerCase().includes('self-taught')) return 'Independent Developer';
+  return name;
+}
+
+function getTopStrengthLabel(profile: FullDeveloperBundle['profile']): {
+  label: string;
+  score: number;
+} {
+  let best = GENE_META[0];
+  for (const g of GENE_META) {
+    if (profile.geneScores[g.key] > profile.geneScores[best.key]) {
+      best = g;
+    }
+  }
+  return { label: best.label, score: profile.geneScores[best.key] };
+}
+
 /**
  * Pure static-DOM + vector-SVG card artwork used inside BOTH the interactive
  * `HoloCardSlot` front face AND the pixel-exact offscreen 2× PNG export stage.
- * Contains zero WebGL canvases and zero cross-origin images so `html-to-image`
- * exports cleanly on every browser with zero CORS security errors.
+ * Designed for instant scannability with high-contrast text and plain-English labels.
  */
 function CardFrontArtwork({
   bundle,
@@ -128,15 +149,17 @@ function CardFrontArtwork({
 }) {
   const { profile, dna, universityName } = bundle;
   const displayName = profile.profile.name || bundle.username;
+  const cleanUni = formatCleanUniversity(universityName);
+  const topStrength = getTopStrengthLabel(profile);
   const isWide = format === 'linkedin';
   const isStory = format === 'story';
 
   if (isWide) {
     return (
-      <div className="relative flex h-full w-full items-stretch justify-between overflow-hidden bg-[radial-gradient(ellipse_75%_85%_at_18%_45%,rgba(56,189,248,0.22),#050A18_66%)] p-5 sm:p-6">
+      <div className="relative flex h-full w-full items-stretch justify-between overflow-hidden bg-[radial-gradient(ellipse_75%_85%_at_18%_45%,rgba(56,189,248,0.20),#050A18_66%)] p-5 sm:p-6">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20"
+          className="pointer-events-none absolute inset-0 opacity-15"
           style={{
             backgroundImage:
               'linear-gradient(rgba(148,163,184,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.12) 1px, transparent 1px)',
@@ -145,60 +168,67 @@ function CardFrontArtwork({
         />
 
         {/* Left Helix Chamber */}
-        <div className="relative z-10 flex w-[34%] shrink-0 flex-col items-center justify-center rounded-2xl border border-sky-400/20 bg-[#030712]/85 p-2">
-          <DnaSvgTwin genome={dna} compact className="h-[225px] w-[128px]" />
-          <span className="mt-1 font-mono-tabular text-[9px] uppercase tracking-[0.18em] text-sky-300/80">
+        <div className="relative z-10 flex w-[32%] shrink-0 flex-col items-center justify-center rounded-2xl border border-sky-400/25 bg-[#030712]/90 p-2">
+          <DnaSvgTwin genome={dna} compact className="h-[215px] w-[124px]" />
+          <span className="mt-1 rounded-full border border-sky-400/20 bg-sky-500/10 px-2.5 py-0.5 font-mono-tabular text-[10px] font-medium text-sky-200">
             {profile.rhythm.label}
           </span>
         </div>
 
         {/* Right Telemetry Stack */}
-        <div className="relative z-10 flex w-[62%] flex-col justify-between pl-4">
+        <div className="relative z-10 flex w-[65%] flex-col justify-between pl-4">
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-wide text-sky-300">
                 <Dna className="h-3.5 w-3.5" aria-hidden="true" />
                 DEVDNA
               </span>
-              <Badge variant={profile.rarity.tier} className="text-[10px] uppercase">
-                {RARITY_LABELS[profile.rarity.tier]} · Top {profile.rarity.sharePercent.toFixed(1)}%
+              <Badge variant={profile.rarity.tier} className="text-[10px] font-semibold uppercase">
+                {RARITY_LABELS[profile.rarity.tier]} · {profile.rarity.sharePercent.toFixed(1)}% Rare
               </Badge>
             </div>
 
-            <div className="mt-3 flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/35 bg-gradient-to-br from-sky-500/30 to-blue-700/25 font-display text-sm font-bold text-white">
+            <div className="mt-2.5 flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-sky-400/40 bg-gradient-to-br from-sky-500/30 to-blue-700/25 font-display text-sm font-bold text-white">
                 {getInitials(displayName)}
               </div>
               <div className="min-w-0">
                 <h3 className="truncate font-display text-xl font-bold text-white">
                   {displayName}
                 </h3>
-                <p className="truncate font-mono-tabular text-xs text-sky-300">
-                  @{bundle.username} · {profile.archetype.title}
+                <p className="truncate font-mono-tabular text-xs font-medium text-sky-300">
+                  @{bundle.username} · {cleanUni}
                 </p>
               </div>
             </div>
 
-            <p className="mt-1.5 truncate text-[11px] text-slate-400">{universityName}</p>
+            <p className="mt-1.5 truncate text-xs font-medium text-amber-200">
+              {profile.archetype.title}
+            </p>
           </div>
 
-          <div className="my-2 flex items-end justify-between rounded-2xl border border-white/10 bg-[#040A18]/85 px-4 py-2.5">
+          <div className="my-2 grid grid-cols-2 gap-3 rounded-2xl border border-white/12 bg-[#040A18]/92 px-4 py-2.5">
             <div>
-              <span className="block font-mono-tabular text-[9px] uppercase tracking-[0.16em] text-slate-400">
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">
                 Developer Score
               </span>
-              <div className="flex items-baseline gap-1">
-                <span className="font-mono-tabular text-3xl font-bold text-sky-200">
+              <div className="mt-0.5 flex items-baseline gap-1">
+                <span className="font-mono-tabular text-3xl font-bold text-white">
                   {profile.devScore}
                 </span>
-                <span className="font-mono-tabular text-xs text-slate-500">/1000</span>
+                <span className="font-mono-tabular text-xs text-slate-300">/1000</span>
               </div>
             </div>
-            <div className="text-right font-mono-tabular text-[10px] text-amber-300">
-              <div>1 in {profile.rarity.oneInX.toLocaleString('en-US')}</div>
-              <div className="text-emerald-300">
-                Top {Math.max(1, 100 - profile.devScorePercentile)}%
-              </div>
+            <div className="flex flex-col justify-center border-l border-white/10 pl-3 text-left">
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                Top Strength
+              </span>
+              <span className="mt-0.5 truncate text-xs font-bold text-emerald-300">
+                {topStrength.label}
+              </span>
+              <span className="font-mono-tabular text-[10px] text-amber-200">
+                {topStrength.score}/100 · 1 in {profile.rarity.oneInX.toLocaleString('en-US')}
+              </span>
             </div>
           </div>
 
@@ -208,7 +238,7 @@ function CardFrontArtwork({
                 key={lang.name}
                 language={lang.name}
                 percent={lang.percent}
-                className="text-[10px]"
+                className="text-[11px]"
               />
             ))}
           </div>
@@ -220,13 +250,13 @@ function CardFrontArtwork({
   return (
     <div
       className={cn(
-        'relative flex h-full w-full flex-col justify-between overflow-hidden bg-[radial-gradient(ellipse_90%_55%_at_50%_22%,rgba(56,189,248,0.22),#050A18_66%)]',
+        'relative flex h-full w-full flex-col justify-between overflow-hidden bg-[radial-gradient(ellipse_90%_55%_at_50%_22%,rgba(56,189,248,0.20),#050A18_66%)]',
         isStory ? 'p-6' : 'p-5',
       )}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-20"
+        className="pointer-events-none absolute inset-0 opacity-15"
         style={{
           backgroundImage:
             'linear-gradient(rgba(148,163,184,0.11) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.11) 1px, transparent 1px)',
@@ -238,66 +268,66 @@ function CardFrontArtwork({
       <div className="relative z-10 flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-sky-300">
           <Dna className="h-4 w-4" aria-hidden="true" />
-          DEVDNA GENOME
+          DEVDNA PROFILE
         </span>
-        <Badge variant={profile.rarity.tier} className="text-[10px] uppercase">
-          {RARITY_LABELS[profile.rarity.tier]} · {profile.rarity.sharePercent.toFixed(1)}%
+        <Badge variant={profile.rarity.tier} className="text-[10px] font-semibold uppercase">
+          {RARITY_LABELS[profile.rarity.tier]} · {profile.rarity.sharePercent.toFixed(1)}% Rare
         </Badge>
       </div>
 
       {/* Central DNA Helix Chamber */}
       <div
         className={cn(
-          'relative z-10 my-3 flex flex-1 items-center justify-center rounded-2xl border border-sky-400/20 bg-[#030712]/80',
-          isStory ? 'py-4' : 'py-2',
+          'relative z-10 flex flex-1 items-center justify-center rounded-2xl border border-sky-400/20 bg-[#030712]/85',
+          isStory ? 'my-3 py-4' : 'my-2 py-1.5',
         )}
       >
         <DnaSvgTwin
           genome={dna}
           compact={!isStory}
-          className={isStory ? 'h-[310px] w-[170px]' : 'h-[200px] w-[120px]'}
+          className={isStory ? 'h-[280px] w-[156px]' : 'h-[144px] w-[92px]'}
         />
-        <div className="absolute right-3 bottom-3 rounded-full border border-white/10 bg-[#060E20]/90 px-2.5 py-0.5 font-mono-tabular text-[10px] text-amber-300">
+        <div className="absolute right-3 bottom-2.5 rounded-full border border-white/12 bg-[#060E20]/95 px-2.5 py-0.5 font-mono-tabular text-[10px] font-medium text-amber-200">
           {profile.rhythm.label}
         </div>
       </div>
 
-      {/* Identity + Score + Top Languages */}
-      <div className="relative z-10 space-y-3">
+      {/* Identity + Score + Plain-English Skill Grid */}
+      <div className={cn('relative z-10', isStory ? 'space-y-3' : 'space-y-2')}>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <h3 className="truncate font-display text-xl font-bold text-white">
               {displayName}
             </h3>
-            <p className="truncate font-mono-tabular text-xs text-sky-300">
+            <p className="truncate font-mono-tabular text-xs font-medium text-sky-300">
               @{bundle.username}
             </p>
-            <p className="mt-0.5 truncate text-[11px] text-slate-400">
+            <p className="mt-0.5 truncate text-xs font-medium text-amber-200">
               {profile.archetype.title}
             </p>
           </div>
 
-          <div className="shrink-0 rounded-2xl border border-sky-400/30 bg-[#040A18]/90 px-3.5 py-2 text-right">
-            <span className="block font-mono-tabular text-[9px] uppercase tracking-wider text-slate-400">
-              DevScore
+          <div className="shrink-0 rounded-2xl border border-sky-400/35 bg-[#040A18]/95 px-4 py-2 text-right">
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+              Score
             </span>
-            <span className="font-mono-tabular text-2xl font-bold text-sky-200">
+            <span className="font-mono-tabular text-2xl font-bold text-white">
               {profile.devScore}
             </span>
           </div>
         </div>
 
-        {/* Mini 6-Gene Bar Grid */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/[0.08] bg-[#040A18]/75 p-2.5">
+        {/* Clean 2-Column Plain-English Skill Summary */}
+        <div className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-white/10 bg-[#040A18]/88 p-3">
           {GENE_META.map((gene) => (
             <div key={gene.key} className="space-y-1">
-              <div className="flex items-center justify-between font-mono-tabular text-[9px] text-slate-400">
-                <span className="uppercase">{gene.key}</span>
-                <span className="font-semibold text-slate-100">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="truncate font-medium text-slate-200">{gene.short}</span>
+                <span className="font-mono-tabular font-bold text-white">
                   {profile.geneScores[gene.key]}
                 </span>
               </div>
-              <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/12">
                 <div
                   className="h-full rounded-full"
                   style={{
@@ -316,14 +346,14 @@ function CardFrontArtwork({
               key={lang.name}
               language={lang.name}
               percent={lang.percent}
-              className="text-[10px]"
+              className="text-[11px]"
             />
           ))}
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/[0.08] pt-2 font-mono-tabular text-[10px] text-slate-500">
-          <span className="truncate">{universityName}</span>
-          <span className="shrink-0 text-sky-400/80">devdna.app</span>
+        <div className="flex items-center justify-between border-t border-white/10 pt-2 text-[11px] text-slate-300">
+          <span className="truncate">{cleanUni}</span>
+          <span className="shrink-0 font-mono-tabular text-sky-300">devdna.app</span>
         </div>
       </div>
     </div>
@@ -336,10 +366,10 @@ function CardBackArtwork({ bundle }: { bundle: FullDeveloperBundle }) {
     <div className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-[radial-gradient(ellipse_80%_70%_at_80%_20%,rgba(245,158,11,0.18),#050A18_68%)] p-6">
       <div>
         <div className="flex items-center justify-between">
-          <span className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300">
-            Verified Genetic Breakdown
+          <span className="font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-300">
+            6-Skill Breakdown
           </span>
-          <span className="font-mono-tabular text-[10px] text-slate-400">
+          <span className="font-mono-tabular text-xs font-medium text-sky-300">
             @{bundle.username}
           </span>
         </div>
@@ -350,12 +380,13 @@ function CardBackArtwork({ bundle }: { bundle: FullDeveloperBundle }) {
             return (
               <div key={gene.key} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-200">{gene.label}</span>
-                  <span className="font-mono-tabular text-slate-300">
-                    {breakdown.value}/100 · <strong className="text-white">{breakdown.grade}</strong>
+                  <span className="font-semibold text-slate-100">{gene.label}</span>
+                  <span className="font-mono-tabular text-slate-200">
+                    {breakdown.value}/100 ·{' '}
+                    <strong className="text-amber-200">Grade {breakdown.grade}</strong>
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
                   <div
                     className="h-full rounded-full"
                     style={{
@@ -370,15 +401,15 @@ function CardBackArtwork({ bundle }: { bundle: FullDeveloperBundle }) {
         </div>
       </div>
 
-      <div className="space-y-2 rounded-2xl border border-white/10 bg-[#040915]/85 p-3.5">
-        <span className="block font-mono-tabular text-[9px] uppercase tracking-[0.16em] text-slate-400">
-          Genotype Fingerprint
+      <div className="space-y-1.5 rounded-2xl border border-white/12 bg-[#040915]/92 p-3.5">
+        <span className="block text-[11px] font-semibold text-amber-200">
+          1 in {profile.rarity.oneInX.toLocaleString('en-US')} developers share this coding profile
         </span>
-        <p className="break-all font-mono-tabular text-[11px] leading-relaxed text-sky-200">
-          {profile.rarity.genotype}
+        <p className="text-xs text-slate-300">
+          Style: {profile.rhythm.label} · {profile.collaboration.style}
         </p>
-        <p className="text-[10px] text-slate-400">
-          Click card anywhere to flip back to holographic front.
+        <p className="text-[11px] text-slate-400">
+          Click card anywhere to flip back to the front.
         </p>
       </div>
     </div>
@@ -390,11 +421,17 @@ export function CardStudioPage() {
   const navigate = useNavigate();
 
   const parsed = parseRouteHandle(username, 'asbahkhan67-ctrl');
-  const bundle = useMemo(() => getFullPreviewProfile(parsed.handle), [parsed.handle]);
+  const { data: queriedBundle } = useQuery({
+    queryKey: ['devdna-profile', parsed.handle.toLowerCase()],
+    queryFn: () => devdnaClient.getFullProfile(parsed.handle),
+    placeholderData: () => getFullPreviewProfile(parsed.handle),
+  });
+  const bundle = queriedBundle ?? getFullPreviewProfile(parsed.handle);
   const earnedFoil = RARITY_TO_FOIL[bundle.profile.rarity.tier];
 
   const [formatId, setFormatId] = useState<ExportFormatId>('linkedin');
   const [selectedFoil, setSelectedFoil] = useState<HoloFoilEffect>(earnedFoil);
+  const [hoverGlareOn, setHoverGlareOn] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -468,10 +505,10 @@ export function CardStudioPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#030712] pt-24 pb-24 text-[#F3F6FC]">
+    <main className="min-h-screen bg-[#070D1A] pt-24 pb-24 text-[#F8FAFC]">
       <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
         {/* Top Breadcrumb + Quick Switcher */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-4">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-sky-200/12 pb-4">
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to={`/u/${encodeURIComponent(bundle.username)}`}
@@ -525,25 +562,50 @@ export function CardStudioPage() {
           {/* LEFT: Live 3D Interactive Holographic Foil Preview */}
           <section
             aria-label="Interactive 3D Holographic Card Preview"
-            className="relative flex min-h-[540px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-sky-300/15 bg-[radial-gradient(ellipse_75%_65%_at_50%_42%,rgba(37,99,235,0.20),#040916_72%)] p-6 sm:p-10 lg:col-span-7"
+            className="relative flex min-h-[540px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-sky-200/18 bg-[radial-gradient(ellipse_75%_65%_at_50%_42%,rgba(37,99,235,0.22),#0B1426_72%)] p-6 sm:p-10 lg:col-span-7"
           >
             <BorderBeam size={130} duration={10} colorFrom="#38BDF8" colorTo="#F59E0B" />
 
-            <div className="mb-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#050C1D]/85 px-3 py-1 font-mono-tabular text-[11px]">
+            <div className="mb-6 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/15 bg-[#0D1628]/90 px-3 py-1 font-mono-tabular text-[11px]">
                 <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
-                Move pointer for 3D foil glare · Click card to flip
+                Click card to flip
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/25 bg-sky-500/10 px-2.5 py-1 font-mono-tabular text-[11px] text-sky-200">
                 <RotateCw className="h-3 w-3" aria-hidden="true" />
                 {activeFormat.label} ({activeFormat.platform})
               </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={hoverGlareOn}
+                onClick={() => setHoverGlareOn((prev) => !prev)}
+                className={cn(
+                  'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 font-mono-tabular text-[11px] font-semibold transition-colors',
+                  hoverGlareOn
+                    ? 'border-amber-400/50 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25'
+                    : 'border-sky-200/20 bg-[#0F1A2E] text-slate-300 hover:border-sky-300/40 hover:text-white',
+                )}
+              >
+                {hoverGlareOn ? (
+                  <>
+                    <Flashlight className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                    Hover Torch: On
+                  </>
+                ) : (
+                  <>
+                    <FlashlightOff className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                    Hover Torch: Off
+                  </>
+                )}
+              </button>
             </div>
 
             <HoloCardSlot
               key={`${bundle.username}-${formatId}`}
               effect={selectedFoil}
-              intensity={0.78}
+              intensity={0.62}
+              enableGlare={hoverGlareOn}
               aspectClassName={activeFormat.aspectClass}
               className={cn('mx-auto transition-all duration-300', activeFormat.maxWidthClass)}
               front={<CardFrontArtwork bundle={bundle} format={formatId} />}
@@ -635,6 +697,42 @@ export function CardStudioPage() {
                     );
                   })}
                 </div>
+              </div>
+
+              {/* 3. Hover Torch / Glare Switch */}
+              <div className="mt-5 flex items-center justify-between rounded-2xl border border-sky-200/15 bg-[#0C1526] px-4 py-3">
+                <div>
+                  <span className="block text-xs font-semibold text-white">
+                    Hover Flashlight &amp; Foil Glare
+                  </span>
+                  <span className="block text-[11px] text-slate-300">
+                    Turn off for a clean glare-free view while reading the card.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={hoverGlareOn}
+                  onClick={() => setHoverGlareOn((prev) => !prev)}
+                  className={cn(
+                    'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono-tabular text-xs font-semibold transition-colors',
+                    hoverGlareOn
+                      ? 'border-amber-400/55 bg-amber-400/20 text-amber-100'
+                      : 'border-sky-200/20 bg-[#15223B] text-slate-300 hover:text-white',
+                  )}
+                >
+                  {hoverGlareOn ? (
+                    <>
+                      <Flashlight className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                      On
+                    </>
+                  ) : (
+                    <>
+                      <FlashlightOff className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                      Off
+                    </>
+                  )}
+                </button>
               </div>
 
               {/* Primary Export Buttons */}

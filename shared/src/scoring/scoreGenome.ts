@@ -173,6 +173,7 @@ export function scoreRawGenome(
     },
     complexity: {
       topRepos: pciOut.topRepos,
+      scoredRepos: pciOut.scoredRepos,
       allScoredReposCount: pciOut.allScoredReposCount,
       repoCountsByTier: pciOut.repoCountsByTier,
       avgReadmeQuality: pciOut.avgReadmeQuality,

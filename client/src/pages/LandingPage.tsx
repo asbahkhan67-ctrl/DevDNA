@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -19,7 +19,6 @@ import { SAMPLE_PRESET_LIST } from '@devdna/shared';
 import { DnaStageCanvas } from '@/three/DnaStageCanvas';
 import { useDnaStageStore } from '@/store/dnaStageStore';
 import {
-  DnaCursorSlot,
   HeroSearchSlot,
   TiltGlowCardSlot,
 } from '@/components/slots/21st';
@@ -31,11 +30,16 @@ import { validateGithubUsername } from '@/services/devdnaClient';
 import { cn } from '@/lib/utils';
 
 const QUICK_SAMPLE_HANDLES = ['asbahkhan67-ctrl', 'torvalds', 'gaearon', 'shadcn'];
-const FEATURE_LANGUAGES = ['TypeScript', 'Python', 'Rust', 'Go', 'C++', 'JavaScript'];
+const FEATURE_LANGUAGES = ['TypeScript', 'Python', 'Rust', 'Go', 'CSS', 'JavaScript'];
+
+const TIER_READABLE: Record<string, string> = {
+  product: 'Production App',
+  project: 'Full Project',
+  practice: 'Starter Repo',
+};
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const heroRef = useRef<HTMLElement>(null);
 
   const [usernameInput, setUsernameInput] = useState('');
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -72,17 +76,16 @@ export function LandingPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#030916] text-[#F3F6FC]">
+    <main className="min-h-screen bg-[#070D1A] text-[#F3F6FC]">
       {/* SECTION 1: FULL-BLEED SMOKED-GLASS 3D DNA HERO (Matched to DNA structure.mp4) */}
       <section
-        ref={heroRef}
         aria-label="DevDNA Interactive 3D Hero"
-        className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#030916]"
+        className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#060C18]"
       >
         {/* Subtle studio sapphire radial backdrop behind the full-bleed 3D canvas */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_70%_58%_at_58%_44%,rgba(29,111,255,0.16),transparent_70%),radial-gradient(ellipse_48%_42%_at_25%_82%,rgba(245,158,11,0.06),transparent_65%)]"
+          className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_70%_58%_at_58%_44%,rgba(29,111,255,0.18),transparent_70%),radial-gradient(ellipse_48%_42%_at_25%_82%,rgba(245,158,11,0.06),transparent_65%)]"
         />
 
         {/* Full-bleed interactive 3D smoked-glass DNA (zero box borders!) */}
@@ -93,20 +96,7 @@ export function LandingPage() {
         {/* Soft bottom-left midnight readability scrim so Hero typography stays surgical-sharp */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[15] bg-[radial-gradient(ellipse_56%_56%_at_22%_82%,rgba(3,9,22,0.82)_0%,rgba(3,9,22,0.42)_54%,transparent_100%)]"
-        />
-
-        {/* Click-reactive subtle sapphire/gold cursor trail */}
-        <DnaCursorSlot
-          containerRef={heroRef}
-          config={{
-            color1: '#38BDF8',
-            color2: '#F59E0B',
-            amplitude: 11,
-            speed: 0.075,
-            clickAnim: true,
-            clickAmpBoost: 26,
-          }}
+          className="pointer-events-none absolute inset-0 z-[15] bg-[radial-gradient(ellipse_56%_56%_at_22%_82%,rgba(6,12,24,0.86)_0%,rgba(6,12,24,0.44)_54%,transparent_100%)]"
         />
 
         {/* Top-edge minimal Camera Story Controls (sits cleanly beneath FloatingNavbar) */}
@@ -172,16 +162,16 @@ export function LandingPage() {
           </div>
         </div>
 
-        {/* Bottom Editorial Overlay: Crisp Minimalist Copy + Glowing GitHub Username Search Bar */}
-        <div className="pointer-events-none relative z-20 mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 pb-10 pt-24 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:pb-12">
+        {/* Bottom Editorial Overlay: Stable position — NEVER shifts on 3D DNA hover */}
+        <div className="pointer-events-none relative z-20 mx-auto flex w-full max-w-7xl items-end justify-between gap-6 px-4 pb-10 pt-24 sm:px-6 lg:px-8 lg:pb-12">
           <div className="pointer-events-auto max-w-2xl space-y-5">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/25 bg-[#050C1C]/75 px-3 py-1 font-mono-tabular text-[11px] uppercase tracking-[0.16em] text-sky-300 backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-[#0B1528]/85 px-3 py-1 font-mono-tabular text-[11px] uppercase tracking-[0.16em] text-sky-200 backdrop-blur-md">
                 <Sparkles className="h-3 w-3 text-amber-300" aria-hidden="true" />
-                Developer Genome Sequencer
+                Visual GitHub Profile Explorer
               </div>
 
-              <h1 className="font-display text-4xl font-bold leading-[1.03] tracking-tight text-white drop-shadow-[0_4px_24px_rgba(3,9,22,0.85)] sm:text-5xl lg:text-6xl">
+              <h1 className="font-display text-4xl font-bold leading-[1.04] tracking-tight text-white drop-shadow-[0_4px_24px_rgba(3,9,22,0.85)] sm:text-5xl lg:text-6xl">
                 Find out what your{' '}
                 <span className="bg-gradient-to-r from-white via-sky-300 to-amber-300 bg-clip-text text-transparent">
                   code DNA
@@ -189,9 +179,9 @@ export function LandingPage() {
                 says about you.
               </h1>
 
-              <p className="max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
-                Drop any public GitHub username to build an interactive 3D smoked-glass DNA
-                strand, a 0–1000 Developer Score, coding rhythm profile, and shareable holo card.
+              <p className="max-w-lg text-sm leading-relaxed text-slate-200 sm:text-base">
+                Enter any public GitHub username to turn repositories and commit history into an
+                easy-to-read 3D genome, plain-English skill summary, and shareable developer card.
               </p>
             </div>
 
@@ -211,103 +201,121 @@ export function LandingPage() {
               className="mx-0 max-w-xl"
             />
           </div>
+        </div>
 
-          {/* Floating Macro Gene Inspector HUD (Right Bottom when clicking/hovering any rung!) */}
-          <div className="pointer-events-auto flex flex-col items-start gap-3 lg:items-end">
-            {activeRung && activeRungSpec ? (
-              <div
-                className="glass-panel w-full max-w-xs rounded-2xl p-4"
-                style={{
-                  borderColor: `${activeRungSpec.color}55`,
-                  boxShadow: `0 18px 46px rgba(0,0,0,0.7), 0 0 28px -12px ${activeRungSpec.color}`,
-                }}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <LanguageIcon language={activeRung.language} size={24} />
-                    <div>
-                      <span className="block font-mono-tabular text-xs font-semibold text-white">
-                        {activeRung.language}
-                      </span>
-                      <span className="block font-mono-tabular text-[10px] text-slate-400">
-                        Base Pair #{activeRung.index + 1} · {activeRung.year}
-                      </span>
-                    </div>
-                  </div>
-                  {selectedRung && (
-                    <button
-                      type="button"
-                      aria-label="Reset macro zoom"
-                      onClick={() => setSelectedRung(null)}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-2 py-1 text-[10px] font-medium text-slate-200 hover:bg-white/10"
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      Reset
-                    </button>
-                  )}
-                </div>
-
-                <div className="mt-2.5 flex items-center gap-1.5 text-sm font-semibold text-white">
-                  <GitBranch
-                    className="h-3.5 w-3.5 shrink-0"
-                    style={{ color: activeRungSpec.color }}
-                  />
-                  <span className="truncate">{activeRung.repoName}</span>
-                </div>
-
-                <div className="mt-2.5 grid grid-cols-3 gap-1.5 font-mono-tabular text-[11px]">
-                  <div className="rounded-lg bg-white/[0.04] px-2 py-1">
-                    <span className="block text-[9px] text-slate-400">PCI</span>
-                    <span className="font-semibold text-sky-200">{activeRung.pci}/100</span>
-                  </div>
-                  <div className="rounded-lg bg-white/[0.04] px-2 py-1">
-                    <span className="block text-[9px] text-slate-400">TIER</span>
-                    <span className="font-semibold capitalize text-amber-200">
-                      {activeRung.repoTier}
+        {/* Decoupled Floating Gene Inspector HUD: Anchored so hovering rungs NEVER shifts Hero layout */}
+        <div
+          className={cn(
+            'absolute right-4 top-36 z-30 w-[264px] sm:right-6 lg:top-auto lg:bottom-12 lg:right-8 lg:w-[300px]',
+            selectedRung ? 'pointer-events-auto' : 'pointer-events-none',
+          )}
+        >
+          {activeRung && activeRungSpec ? (
+            <div
+              className="glass-panel w-full rounded-2xl p-4 transition-opacity duration-150"
+              style={{
+                borderColor: `${activeRungSpec.color}66`,
+                boxShadow: `0 18px 46px rgba(0,0,0,0.72), 0 0 28px -12px ${activeRungSpec.color}`,
+              }}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <LanguageIcon language={activeRung.language} size={24} />
+                  <div>
+                    <span className="block font-mono-tabular text-xs font-semibold text-white">
+                      {activeRung.language}
+                    </span>
+                    <span className="block font-mono-tabular text-[10px] text-slate-300">
+                      Gene #{activeRung.index + 1} · {activeRung.year}
                     </span>
                   </div>
-                  <div className="rounded-lg bg-white/[0.04] px-2 py-1">
-                    <span className="block text-[9px] text-slate-400">COMMITS</span>
+                </div>
+                {selectedRung && (
+                  <button
+                    type="button"
+                    aria-label="Reset macro zoom"
+                    onClick={() => setSelectedRung(null)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/15 bg-white/[0.08] px-2 py-1 text-[10px] font-medium text-slate-100 hover:bg-white/15"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Reset
+                  </button>
+                )}
+              </div>
+
+              <div className="mt-2.5 flex items-center gap-1.5 text-sm font-semibold text-white">
+                <GitBranch
+                  className="h-3.5 w-3.5 shrink-0"
+                  style={{ color: activeRungSpec.color }}
+                />
+                <span className="truncate">{activeRung.repoName}</span>
+              </div>
+
+              {activeRung.kind === 'language-segment' ? (
+                <p className="mt-2 rounded-lg bg-white/[0.05] px-2.5 py-2 text-[11px] leading-relaxed text-slate-300">
+                  Core <strong className="text-white">{activeRung.language}</strong> activity gene
+                  from {activeRung.year} (~{activeRung.commits} contributions).
+                </p>
+              ) : (
+                <div className="mt-2.5 grid grid-cols-3 gap-1.5 font-mono-tabular text-[11px]">
+                  <div className="rounded-lg bg-white/[0.05] px-2 py-1.5">
+                    <span className="block text-[9px] uppercase tracking-wider text-slate-400">
+                      Score
+                    </span>
+                    <span className="font-semibold text-sky-200">{activeRung.pci}/100</span>
+                  </div>
+                  <div className="rounded-lg bg-white/[0.05] px-2 py-1.5">
+                    <span className="block text-[9px] uppercase tracking-wider text-slate-400">
+                      Type
+                    </span>
+                    <span className="font-semibold text-amber-200">
+                      {TIER_READABLE[activeRung.repoTier] ?? activeRung.repoTier}
+                    </span>
+                  </div>
+                  <div className="rounded-lg bg-white/[0.05] px-2 py-1.5">
+                    <span className="block text-[9px] uppercase tracking-wider text-slate-400">
+                      Commits
+                    </span>
                     <span className="font-semibold text-emerald-200">
                       {activeRung.commits}
                     </span>
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div className="hidden rounded-2xl border border-white/10 bg-[#050C1C]/72 px-4 py-3 text-right backdrop-blur-md lg:block">
-                <p className="font-mono-tabular text-[11px] uppercase tracking-wider text-sky-300">
-                  Interactive 3D Stage
-                </p>
-                <p className="mt-0.5 text-xs text-slate-400">
-                  Drag to orbit · Click any glowing coupler ring for macro zoom
-                </p>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          ) : (
+            <div className="hidden rounded-2xl border border-sky-200/15 bg-[#0B1528]/82 px-4 py-3 text-right backdrop-blur-md lg:block">
+              <p className="font-mono-tabular text-[11px] uppercase tracking-wider text-sky-300">
+                Interactive 3D Stage
+              </p>
+              <p className="mt-0.5 text-xs text-slate-300">
+                Drag to rotate · Hover or click any glowing ring to inspect a repository
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* SECTION 2: WHAT DEVDNA DECODES (Powered by Banked TiltGlowCardSlot) */}
-      <section className="relative z-20 border-t border-sky-300/10 bg-[#030712] py-20">
+      {/* SECTION 2: WHAT DEVDNA DECODES (Refined Elevated Cards) */}
+      <section className="relative z-20 border-t border-sky-200/15 bg-[#070D1A] py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.2em] text-sky-300">
               INSIDE THE SEQUENCE
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Every commit shapes your 3D genome
+              Understand any GitHub profile in seconds
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400 sm:text-base">
-              Built for students, builders, and open-source contributors—every metric is
-              transparent and visually encoded right onto your DNA strand.
+            <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
+              Built for beginners, students, and open-source builders—every metric is translated
+              into clear visuals and plain-English takeaways right on your DNA strand.
             </p>
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
             <TiltGlowCardSlot
-              title="Sharp Language Genome"
-              subtitle="Every glowing coupler ring reflects your real GitHub language stack and project complexity."
+              title="Clear Language Genome"
+              subtitle="Every glowing ring maps directly to a distinct repository, its programming language, and real project depth."
               icon={<Dna className="h-5 w-5 text-sky-300" />}
               glowColor="#38BDF8"
               accentColor="#38BDF8"
@@ -316,7 +324,7 @@ export function LandingPage() {
                 {FEATURE_LANGUAGES.map((lang) => (
                   <span
                     key={lang}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#050C1C] px-2.5 py-1 text-xs font-medium text-slate-200"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200/15 bg-[#121D33] px-2.5 py-1 text-xs font-medium text-slate-100"
                   >
                     <LanguageIcon language={lang} size={15} />
                     {lang}
@@ -326,8 +334,8 @@ export function LandingPage() {
             </TiltGlowCardSlot>
 
             <TiltGlowCardSlot
-              title="Digital Code-Scan & Battles"
-              subtitle="Watch your repositories decode live through our holographic code-scanner, then battle any peer side by side."
+              title="Live Code-Scan & Battles"
+              subtitle="Watch repositories decode live through our scanner, then compare any two GitHub profiles side by side."
               icon={<Swords className="h-5 w-5 text-amber-300" />}
               glowColor="#F59E0B"
               accentColor="#F59E0B"
@@ -343,8 +351,8 @@ export function LandingPage() {
             />
 
             <TiltGlowCardSlot
-              title="University Leaderboard & Holo Cards"
-              subtitle="Claim your verified campus badge for University of Mianwali, climb rankings, and export 2× holographic share cards."
+              title="Leaderboards & Shareable Cards"
+              subtitle="Join optional university rankings, track your progress, and export crisp 2× holographic developer cards."
               icon={<GraduationCap className="h-5 w-5 text-emerald-300" />}
               glowColor="#34D399"
               accentColor="#34D399"
@@ -353,7 +361,7 @@ export function LandingPage() {
                   to="/signup"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 hover:text-emerald-200"
                 >
-                  Claim Your Campus Identity
+                  Create Your Free Profile
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               }
@@ -383,10 +391,10 @@ export function LandingPage() {
                   <div
                     key={preset.id}
                     className={cn(
-                      'flex flex-col justify-between rounded-2xl border p-4 transition-all',
+                      'flex flex-col justify-between rounded-2xl border p-4 transition-all duration-200 hover:-translate-y-0.5',
                       isActive
-                        ? 'border-sky-400/50 bg-[#0A152B]'
-                        : 'border-white/10 bg-[#060C1A]/85 hover:border-sky-400/30',
+                        ? 'border-sky-400/55 bg-[#12203B] shadow-[0_12px_28px_-10px_rgba(56,189,248,0.22)]'
+                        : 'border-sky-200/15 bg-[#0F182B]/92 hover:border-sky-400/35',
                     )}
                   >
                     <div>

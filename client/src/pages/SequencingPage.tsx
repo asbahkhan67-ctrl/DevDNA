@@ -440,12 +440,24 @@ export function SequencingPage() {
               <span>{ERROR_SPECS[errorCode].hint}</span>
               <div className="flex items-center gap-2">
                 {errorCode === 'RATE_LIMITED' && (
-                  <Link
-                    to="/signup"
-                    className="rounded-lg bg-sky-400/15 px-3 py-1.5 font-semibold text-sky-300 hover:bg-sky-400/25"
-                  >
-                    Link GitHub
-                  </Link>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGenome(previewGenome);
+                        navigate(`/u/${encodeURIComponent(cleanHandle)}`);
+                      }}
+                      className="cursor-pointer rounded-lg border border-amber-400/35 bg-amber-400/15 px-3 py-1.5 font-semibold text-amber-200 hover:bg-amber-400/25"
+                    >
+                      Open Preview Genome
+                    </button>
+                    <Link
+                      to="/signup"
+                      className="rounded-lg bg-sky-400/15 px-3 py-1.5 font-semibold text-sky-300 hover:bg-sky-400/25"
+                    >
+                      Link GitHub
+                    </Link>
+                  </>
                 )}
                 <Link
                   to="/"

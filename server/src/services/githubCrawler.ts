@@ -448,7 +448,7 @@ query DevDnaProfile($login: String!) {
     pullRequests(first: 1) { totalCount }
     mergedPrs: pullRequests(states: MERGED, first: 1) { totalCount }
     issues(first: 1) { totalCount }
-    repositories(first: 30, ownerAffiliations: OWNER, isFork: false, orderBy: { field: PUSHED_AT, direction: DESC }) {
+    repositories(first: 50, ownerAffiliations: OWNER, isFork: false, orderBy: { field: PUSHED_AT, direction: DESC }) {
       nodes {
         name
         nameWithOwner
@@ -514,6 +514,10 @@ async function crawlViaGraphQLAndRest(
   });
 
   if (!gqlRes.ok) {
+    if (gqlRes.status === 401) {
+      // Token may be expired or lacks GraphQL scope; fall back cleanly to public REST
+      return crawlViaPublicRest(username, onProgress);
+    }
     if (gqlRes.status === 403 || gqlRes.status === 429) {
       throw new CrawlerError(
         'RATE_LIMITED',
@@ -555,8 +559,8 @@ async function crawlViaGraphQLAndRest(
   let apiCost = 1;
   const allCommits: RawCommit[] = [];
 
-  // Enrich top 10 flagship repos with full file trees, manifests, READMEs, and local commits
-  const topNodes = user.repositories.nodes.slice(0, 10);
+  // Enrich top 6 flagship repos with full file trees, manifests, READMEs, and local commits
+  const topNodes = user.repositories.nodes.slice(0, 6);
   onProgress?.(2, `Sampling file trees, manifests & commit timestamps across top ${topNodes.length} repos...`);
 
   const enrichedTop = await mapBounded(topNodes, 4, async (node) => {
@@ -837,32 +841,42 @@ async function crawlViaPublicRest(
     );
   }
 
-  // Enrich top 4 flagship repos to stay super gentle on unauthenticated 60 req/hr quota
-  const flagship = originalRepos.slice(0, 4);
+  // Enrich top 5 flagship repos for accurate language bytes even without a GraphQL token
+  const flagship = originalRepos.slice(0, 5);
   onProgress?.(
     2,
-    `Inspecting top ${flagship.length} flagship repos (languages, manifests, READMEs & commit clock)...`,
+    `Inspecting top ${flagship.length} repos for real language bytes & commit clock...`,
   );
 
   const allCommits: RawCommit[] = [];
-  const enriched = await mapBounded(flagship, 2, async (repo) => {
-    const [langRes, extra] = await Promise.all([
-      fetchGitHubJson<Record<string, number>>(
-        `/repos/${encodeURIComponent(user.login)}/${encodeURIComponent(repo.name)}/languages`,
-      ),
-      enrichRepoViaRest(
+  const enriched = await mapBounded(flagship, 3, async (repo, idx) => {
+    const langRes = await fetchGitHubJson<Record<string, number>>(
+      `/repos/${encodeURIComponent(user.login)}/${encodeURIComponent(repo.name)}/languages`,
+    );
+    apiCost += 1;
+    // Deep README/tree/commit inspection only on top 2 repos in unauthenticated mode to stay quota-friendly
+    if (idx < 2) {
+      const extra = await enrichRepoViaRest(
         user.login,
         repo.name,
         repo.default_branch || 'main',
         false,
         false,
-      ),
-    ]);
-    apiCost += 1 + extra.apiCalls;
-    allCommits.push(...extra.commits);
+      );
+      apiCost += extra.apiCalls;
+      allCommits.push(...extra.commits);
+      return {
+        languages: langRes.ok ? langRes.data : {},
+        ...extra,
+      };
+    }
     return {
       languages: langRes.ok ? langRes.data : {},
-      ...extra,
+      treeStats: undefined,
+      dependencies: [] as string[],
+      readmeContent: null as string | null,
+      commits: [] as RawCommit[],
+      apiCalls: 0,
     };
   });
 
@@ -870,11 +884,14 @@ async function crawlViaPublicRest(
 
   const repos: RawRepo[] = originalRepos.map((repo, idx) => {
     const extra = enriched[idx];
+    const conservativeFallback = Math.round(
+      Math.min(18_000, 1200 + Math.log1p(Math.max(0, repo.size)) * 2200),
+    );
     const languages: Record<string, number> =
       extra && Object.keys(extra.languages).length > 0
         ? extra.languages
         : repo.language
-          ? { [repo.language]: Math.max(2000, repo.size * 500) }
+          ? { [repo.language]: conservativeFallback }
           : {};
     const createdMs = Date.parse(repo.created_at);
     const pushedMs = Date.parse(repo.pushed_at);

@@ -208,25 +208,27 @@ const FOIL_LAYERS: Record<HoloFoilEffect, { k: number; spot: boolean; layer: CSS
   },
 };
 
-const MAX_TILT = 15;
-const HOVER_SCALE = 1.03;
-const HOLO_REST = 0.14;
+const MAX_TILT = 8;
+const HOVER_SCALE = 1.015;
+const HOLO_REST = 0.12;
 
 const glareStyle: CSSProperties = {
   backgroundImage:
-    'radial-gradient(farthest-corner circle at var(--mx) var(--my), rgba(255,255,255,.26) 0%, rgba(255,255,255,.06) 30%, transparent 60%)',
+    'radial-gradient(farthest-corner circle at var(--mx) var(--my), rgba(255,255,255,.22) 0%, rgba(255,255,255,.05) 30%, transparent 58%)',
   opacity: 'calc(var(--holo) * var(--fx))',
 };
 
 function CardFace({
   back,
   effect,
+  enableGlare,
   opacity,
   className,
   children,
 }: {
   back?: boolean;
   effect: HoloFoilEffect;
+  enableGlare: boolean;
   opacity: MotionValue<number>;
   className?: string;
   children: ReactNode;
@@ -234,8 +236,8 @@ function CardFace({
   return (
     <motion.span
       className={cn(
-        'absolute inset-0 block overflow-hidden rounded-3xl border border-white/15 bg-[#0D0E1B] text-left [backface-visibility:hidden] [-webkit-backface-visibility:hidden]',
-        'shadow-[0_30px_70px_-20px_rgba(139,92,246,0.45),0_4px_18px_rgba(0,0,0,0.45)]',
+        'absolute inset-0 block overflow-hidden rounded-3xl border border-sky-200/20 bg-[#0D1526] text-left [backface-visibility:hidden] [-webkit-backface-visibility:hidden]',
+        'shadow-[0_26px_60px_-20px_rgba(2,6,23,0.72),0_4px_18px_rgba(0,0,0,0.45)]',
         className,
       )}
       style={
@@ -246,17 +248,21 @@ function CardFace({
       }
     >
       {children}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0 mix-blend-screen"
-        style={{
-          opacity: `calc(var(--holo) * var(--fx) * ${FOIL_LAYERS[effect].k})`,
-          ...(FOIL_LAYERS[effect].spot && spotMask),
-        }}
-      >
-        <span className="absolute inset-0" style={FOIL_LAYERS[effect].layer} />
-      </span>
-      <span aria-hidden className="pointer-events-none absolute inset-0" style={glareStyle} />
+      {enableGlare && (
+        <>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 mix-blend-screen"
+            style={{
+              opacity: `calc(var(--holo) * var(--fx) * ${FOIL_LAYERS[effect].k})`,
+              ...(FOIL_LAYERS[effect].spot && spotMask),
+            }}
+          >
+            <span className="absolute inset-0" style={FOIL_LAYERS[effect].layer} />
+          </span>
+          <span aria-hidden className="pointer-events-none absolute inset-0" style={glareStyle} />
+        </>
+      )}
     </motion.span>
   );
 }
@@ -267,6 +273,8 @@ export interface HoloCardSlotProps {
   effect?: HoloFoilEffect;
   intensity?: number;
   idleGlow?: number;
+  /** Toggle hover flashlight glare & holographic foil overlay on/off. */
+  enableGlare?: boolean;
   defaultFlipped?: boolean;
   aspectClassName?: string;
   className?: string;
@@ -280,6 +288,7 @@ export function HoloCardSlot({
   effect = 'cosmos',
   intensity = 0.45,
   idleGlow = HOLO_REST,
+  enableGlare = true,
   defaultFlipped = false,
   aspectClassName = 'aspect-[91/55]',
   className,
@@ -367,11 +376,11 @@ export function HoloCardSlot({
           className="absolute inset-0 block [transform-style:preserve-3d]"
           style={{ rotateY: flip }}
         >
-          <CardFace effect={effect} opacity={frontOpacity}>
+          <CardFace effect={effect} enableGlare={enableGlare} opacity={frontOpacity}>
             {front}
           </CardFace>
           {back && (
-            <CardFace back effect={effect} opacity={backOpacity}>
+            <CardFace back effect={effect} enableGlare={enableGlare} opacity={backOpacity}>
               {back}
             </CardFace>
           )}

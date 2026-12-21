@@ -49,6 +49,7 @@ campusRouter.get('/leaderboard', async (req, res, next) => {
     const uniMap = new Map(universities.map((u) => [u.slug, u]));
 
     const scoped = allDevs.filter((dev) => {
+      if (dev.hidden) return false;
       if (scope === 'global' || scope === 'all') return true;
       const uni = uniMap.get(dev.universitySlug);
       if (scope === 'pakistan') return uni?.country === 'Pakistan';

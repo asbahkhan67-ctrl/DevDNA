@@ -73,6 +73,27 @@ const RARITY_LABEL: Record<RarityTier, string> = {
 
 const QUICK_SWITCH_PROFILES = ['asbahkhan67-ctrl', 'torvalds', 'gaearon', 'shadcn'];
 
+const TIER_READABLE: Record<string, string> = {
+  product: 'Production App',
+  project: 'Full Project',
+  practice: 'Starter Repo',
+};
+
+function formatFriendlyHour(hour: number): string {
+  const h = ((Math.round(hour) % 24) + 24) % 24;
+  if (h === 0) return '12 AM';
+  if (h < 12) return `${h} AM`;
+  if (h === 12) return '12 PM';
+  return `${h - 12} PM`;
+}
+
+function joinNaturalList(items: string[]): string {
+  if (items.length === 0) return 'multiple languages';
+  if (items.length === 1) return items[0];
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+}
+
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'DN';
@@ -214,7 +235,7 @@ export function DashboardPage() {
                       key={mut}
                       className="rounded-full border border-amber-400/25 bg-amber-500/10 px-2.5 py-0.5 font-mono-tabular text-[11px] text-amber-200"
                     >
-                      +{mut}
+                      {mut.startsWith('+') ? mut : `+${mut}`}
                     </span>
                   ))}
                 </div>
@@ -238,8 +259,8 @@ export function DashboardPage() {
 
   if (isLoading || !bundle) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#030712] pt-20 text-slate-300">
-        <div className="flex items-center gap-3 rounded-2xl border border-sky-300/15 bg-[#070E1E] px-6 py-4">
+      <main className="flex min-h-screen items-center justify-center bg-[#070D1A] pt-20 text-slate-200">
+        <div className="flex items-center gap-3 rounded-2xl border border-sky-200/20 bg-[#0F182B] px-6 py-4">
           <Loader2 className="h-5 w-5 animate-spin text-sky-400" aria-hidden="true" />
           <span className="font-mono-tabular text-sm">
             Loading genome dashboard for @{safeUsername}...
@@ -251,9 +272,19 @@ export function DashboardPage() {
 
   const { profile, heatmap52w, universityName } = bundle;
   const displayName = profile.profile.name || profile.profile.login;
+  const firstName = displayName.split(/\s+/)[0] || profile.profile.login;
+  const topLangNames = profile.languages.slice(0, 3).map((l) => l.name);
+  const bestSkillKey = GENE_ORDER.reduce(
+    (best, k) => (profile.geneScores[k] > profile.geneScores[best] ? k : best),
+    GENE_ORDER[0],
+  );
+  const bestSkillMeta = GENE_META_MAP[bestSkillKey];
+  const bestSkillScore = profile.geneScores[bestSkillKey];
+  const flagshipRepo = profile.complexity.topRepos[0];
+  const totalOriginalRepos = profile.complexity.allScoredReposCount;
 
   return (
-    <main className="min-h-screen bg-[#030712] pt-20 text-[#F3F6FC]">
+    <main className="min-h-screen bg-[#070D1A] pt-20 text-[#F1F5F9]">
       <div className="mx-auto max-w-[1520px] px-4 pb-24 sm:px-6 lg:px-8">
         {/* Quick Sample Profile Switcher Bar */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-4">
@@ -455,30 +486,48 @@ export function DashboardPage() {
                     )}
                   </div>
 
-                  <div className="mt-2.5 grid grid-cols-3 gap-1.5 font-mono-tabular text-[11px]">
-                    <div className="rounded-lg bg-white/[0.04] px-2 py-1">
-                      <span className="text-[9px] text-slate-400">PCI</span>
-                      <div className="font-semibold text-sky-200">{activeRung.pci}/100</div>
-                    </div>
-                    <div className="rounded-lg bg-white/[0.04] px-2 py-1">
-                      <span className="text-[9px] text-slate-400">TIER</span>
-                      <div className="font-semibold capitalize text-amber-200">
-                        {activeRung.repoTier}
+                  {activeRung.kind === 'language-segment' ? (
+                    <p className="mt-2 rounded-lg bg-white/[0.05] px-2.5 py-1.5 text-[11px] leading-relaxed text-slate-200">
+                      Core <strong className="text-white">{activeRung.language}</strong> activity
+                      strand from {activeRung.year} (~{activeRung.commits} contributions).
+                    </p>
+                  ) : (
+                    <div className="mt-2.5 grid grid-cols-3 gap-1.5 font-mono-tabular text-[11px]">
+                      <div className="rounded-lg bg-white/[0.05] px-2 py-1.5">
+                        <span className="text-[9px] uppercase tracking-wider text-slate-400">
+                          Score
+                        </span>
+                        <div className="font-semibold text-sky-200">{activeRung.pci}/100</div>
+                      </div>
+                      <div className="rounded-lg bg-white/[0.05] px-2 py-1.5">
+                        <span className="text-[9px] uppercase tracking-wider text-slate-400">
+                          Type
+                        </span>
+                        <div className="font-semibold text-amber-200">
+                          {TIER_READABLE[activeRung.repoTier] ?? activeRung.repoTier}
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-white/[0.05] px-2 py-1.5">
+                        <span className="text-[9px] uppercase tracking-wider text-slate-400">
+                          Commits
+                        </span>
+                        <div className="font-semibold text-emerald-200">
+                          {activeRung.commits}
+                        </div>
                       </div>
                     </div>
-                    <div className="rounded-lg bg-white/[0.04] px-2 py-1">
-                      <span className="text-[9px] text-slate-400">COMMITS</span>
-                      <div className="font-semibold text-emerald-200">
-                        {activeRung.commits}
-                      </div>
-                    </div>
-                  </div>
+                  )}
                 </div>
               ) : (
-                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#040A18]/85 px-3.5 py-2 text-[11px] text-slate-400 backdrop-blur-md">
-                  <span className="shrink-0">Click any coupler to zoom</span>
-                  <span className="truncate font-mono-tabular text-sky-300">
-                    {profile.rarity.genotype}
+                <div className="pointer-events-none absolute inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2 rounded-xl border border-sky-200/15 bg-[#0A1324]/90 px-3.5 py-2 text-[11px] text-slate-300 backdrop-blur-md">
+                  <span className="truncate">
+                    <span className="sm:hidden">Tap any glowing ring to inspect</span>
+                    <span className="hidden sm:inline">
+                      Hover or click any glowing ring to inspect a repo
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-mono-tabular text-sky-300">
+                    {totalOriginalRepos} repos
                   </span>
                 </div>
               )}
@@ -504,8 +553,8 @@ export function DashboardPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant={profile.rarity.tier} className="uppercase tracking-wider">
                         <Sparkles className="h-3 w-3" />
-                        {RARITY_LABEL[profile.rarity.tier]} · Top{' '}
-                        {profile.rarity.sharePercent.toFixed(1)}%
+                        {RARITY_LABEL[profile.rarity.tier]} Genotype ·{' '}
+                        {profile.rarity.sharePercent.toFixed(1)}% Rare
                       </Badge>
                       <span
                         className={cn(
@@ -573,7 +622,7 @@ export function DashboardPage() {
                 </div>
               )}
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/[0.08] pt-4 text-xs text-slate-400">
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-sky-200/12 pt-4 text-xs text-slate-300">
                 <span className="inline-flex items-center gap-1.5">
                   <Building2 className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                   {universityName}
@@ -584,30 +633,120 @@ export function DashboardPage() {
                     {profile.profile.location}
                   </span>
                 )}
-                <span className="inline-flex items-center gap-1.5 font-mono-tabular">
+                <span className="inline-flex items-center gap-1.5 font-mono-tabular text-slate-200">
                   <Users className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
                   {profile.profile.followers.toLocaleString('en-US')} followers
                 </span>
-                <span className="font-mono-tabular text-sky-200/90">
-                  {profile.rarity.genotype}
+                <span className="inline-flex items-center gap-1.5 text-slate-200">
+                  <Flame className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                  {profile.rhythm.label} · {profile.collaboration.style}
                 </span>
               </div>
             </section>
 
-            {/* B. 6 GENE BENTO CARDS + EXPLAINABLE "HOW WE CALCULATED THIS" TRIGGERS */}
-            <section aria-label="Six Gene Score Breakdown" className="space-y-4">
+            {/* A2. BEGINNER-FRIENDLY "PROFILE AT A GLANCE" PLAIN-ENGLISH SUMMARY */}
+            <section
+              aria-label="Plain-English Profile Summary"
+              className="rounded-3xl border border-sky-300/22 bg-[#0F1A2E]/95 p-5 shadow-[0_14px_38px_rgba(2,6,23,0.45)] sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.16em] text-sky-300">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                  Profile At a Glance (Plain English)
+                </span>
+                <Link
+                  to="/methodology"
+                  className="text-xs font-medium text-sky-300 hover:text-sky-200 hover:underline"
+                >
+                  How are scores calculated?
+                </Link>
+              </div>
+
+              <p className="mt-2.5 text-sm leading-relaxed text-slate-100 sm:text-[15px]">
+                <strong className="text-white">{firstName}</strong> primarily builds{' '}
+                <strong className="text-sky-200">{profile.dominantFamily}</strong> projects using{' '}
+                <strong className="text-white">{joinNaturalList(topLangNames)}</strong> across{' '}
+                <strong className="text-white">
+                  {totalOriginalRepos} original{' '}
+                  {totalOriginalRepos === 1 ? 'repository' : 'repositories'}
+                </strong>
+                . They code most often as an{' '}
+                <strong className="text-amber-200">{profile.rhythm.label}</strong> (peaking around{' '}
+                {formatFriendlyHour(profile.rhythm.peakHour)}), work mostly as a{' '}
+                <strong className="text-emerald-200">{profile.collaboration.style}</strong>, and
+                stand out strongest in{' '}
+                <strong className="text-white">
+                  {bestSkillMeta.shortLabel} ({bestSkillScore}/100)
+                </strong>
+                .
+              </p>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-2xl border border-sky-200/14 bg-[#14223B]/90 p-3.5">
+                  <span className="block text-[11px] font-medium text-slate-400">Main Stack</span>
+                  <span className="mt-1 block truncate font-display text-sm font-bold text-white">
+                    {topLangNames.slice(0, 2).join(' + ') || 'Exploring'}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-slate-300">
+                    {profile.dominantFamily} focus
+                  </span>
+                </div>
+
+                <div className="rounded-2xl border border-sky-200/14 bg-[#14223B]/90 p-3.5">
+                  <span className="block text-[11px] font-medium text-slate-400">
+                    Top Strength
+                  </span>
+                  <span className="mt-1 block truncate font-display text-sm font-bold text-emerald-300">
+                    {bestSkillMeta.shortLabel}
+                  </span>
+                  <span className="mt-0.5 block font-mono-tabular text-[11px] text-slate-300">
+                    {bestSkillScore}/100 · Grade {profile.genes[bestSkillKey].grade}
+                  </span>
+                </div>
+
+                <div className="rounded-2xl border border-sky-200/14 bg-[#14223B]/90 p-3.5">
+                  <span className="block text-[11px] font-medium text-slate-400">
+                    Coding Schedule
+                  </span>
+                  <span className="mt-1 block truncate font-display text-sm font-bold text-amber-200">
+                    {profile.rhythm.label}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-slate-300">
+                    Most active around {formatFriendlyHour(profile.rhythm.peakHour)}
+                  </span>
+                </div>
+
+                <div className="rounded-2xl border border-sky-200/14 bg-[#14223B]/90 p-3.5">
+                  <span className="block text-[11px] font-medium text-slate-400">
+                    Standout Project
+                  </span>
+                  <span className="mt-1 block truncate font-display text-sm font-bold text-sky-200">
+                    {flagshipRepo ? flagshipRepo.name : 'Getting started'}
+                  </span>
+                  <span className="mt-0.5 block text-[11px] text-slate-300">
+                    {flagshipRepo
+                      ? `${TIER_READABLE[flagshipRepo.tier] ?? flagshipRepo.tier} · ${flagshipRepo.pci}/100`
+                      : '0 original projects yet'}
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            {/* B. 6 SKILL BENTO CARDS + EXPLAINABLE "VIEW SCORE BREAKDOWN" TRIGGERS */}
+            <section aria-label="Six Core Skill Breakdown" className="space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
                   <p className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-300">
-                    EXPLAINABLE GENOME METRICS
+                    EASY-TO-READ SKILL REPORT
                   </p>
                   <h2 className="mt-0.5 font-display text-2xl font-bold text-white">
-                    6 Core Developer Genes
+                    6 Core Coding Skills
                   </h2>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Each skill is scored from 0 to 100 in plain English. Click any card to inspect
+                    exactly what shaped that score.
+                  </p>
                 </div>
-                <span className="text-xs text-slate-400">
-                  Click any gene for exact inputs &amp; formula
-                </span>
               </div>
 
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
@@ -618,22 +757,21 @@ export function DashboardPage() {
                     <TiltGlowCardSlot
                       key={key}
                       padding="sm"
-                      maxTilt={5}
                       glowColor={meta.accent}
                       accentColor={meta.accent}
                       className="cursor-pointer"
                       onClick={() => setDrawerGene(key)}
                       title={
-                        <span className="text-sm font-semibold text-slate-100">
+                        <span className="text-base font-bold text-white">
                           {meta.shortLabel}
                         </span>
                       }
                       badge={
                         <span
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border font-display text-xs font-bold"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border font-display text-xs font-bold"
                           style={{
-                            borderColor: `${meta.accent}55`,
-                            backgroundColor: `${meta.accent}18`,
+                            borderColor: `${meta.accent}66`,
+                            backgroundColor: `${meta.accent}20`,
                             color: meta.accent,
                           }}
                         >
@@ -641,18 +779,22 @@ export function DashboardPage() {
                         </span>
                       }
                     >
-                      <div className="mt-2 flex items-baseline justify-between">
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                        {meta.plainMeaning}
+                      </p>
+
+                      <div className="mt-3 flex items-baseline justify-between">
                         <span className="font-display text-3xl font-bold tabular-nums text-white">
                           {gene.value}
-                          <span className="text-xs font-normal text-slate-500">/100</span>
+                          <span className="ml-0.5 text-sm font-medium text-slate-300">/100</span>
                         </span>
-                        <span className="font-mono-tabular text-[11px] text-slate-400">
+                        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-mono-tabular text-[11px] font-medium text-slate-200">
                           Top {Math.max(1, 100 - gene.percentile)}%
                         </span>
                       </div>
 
                       {/* Precision gauge bar */}
-                      <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
+                      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/[0.09]">
                         <div
                           className="h-full rounded-full transition-all duration-500"
                           style={{
@@ -669,10 +811,10 @@ export function DashboardPage() {
                           e.stopPropagation();
                           setDrawerGene(key);
                         }}
-                        className="mt-3 inline-flex cursor-pointer items-center gap-1 font-mono-tabular text-[11px] font-medium text-sky-300 hover:text-sky-200"
+                        className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-sky-300 hover:text-sky-200"
                       >
-                        <HelpCircle className="h-3 w-3" aria-hidden="true" />
-                        How we calculated this
+                        <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        View score breakdown
                       </button>
                     </TiltGlowCardSlot>
                   );
@@ -680,21 +822,25 @@ export function DashboardPage() {
               </div>
             </section>
 
-            {/* C. 2-SERIES GLOWING RADAR CHART (Your DNA vs University Benchmark) */}
+            {/* C. 2-SERIES RADAR CHART (Developer vs Average Benchmark) */}
             <section
-              aria-label="Six-Gene Radar Comparison"
-              className="rounded-2xl border border-sky-300/12 bg-[#070E1E]/85 p-5 shadow-[0_18px_48px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:p-6"
+              aria-label="Six-Skill Radar Comparison"
+              className="rounded-2xl border border-sky-200/16 bg-[#0F182B]/92 p-5 shadow-[0_14px_38px_rgba(2,6,23,0.48)] backdrop-blur-xl sm:p-6"
             >
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-300">
-                    GENOME BENCHMARK RADAR
+                    SKILL BALANCE SHAPE
                   </p>
                   <h2 className="mt-0.5 font-display text-xl font-bold text-white">
-                    @{profile.profile.login} vs. Campus Benchmark
+                    @{profile.profile.login} vs. Average Developer
                   </h2>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Blue shows this developer and gold shows the typical benchmark—points extending
+                    farther outward mean stronger skills.
+                  </p>
                 </div>
-                <span className="font-mono-tabular text-xs text-slate-400">
+                <span className="font-mono-tabular text-xs text-slate-300">
                   {universityName}
                 </span>
               </div>
@@ -702,7 +848,7 @@ export function DashboardPage() {
               <RadarChartSlot
                 data={radarData}
                 primarySeries={{ label: `@${profile.profile.login}`, color: '#38BDF8' }}
-                secondarySeries={{ label: 'Campus Avg', color: '#F59E0B' }}
+                secondarySeries={{ label: 'Average Dev', color: '#F59E0B' }}
                 height={300}
               />
             </section>
@@ -720,18 +866,22 @@ export function DashboardPage() {
             <section aria-label="Commit Rhythm Analysis" className="space-y-5">
               <RadialCommitClock rhythm={profile.rhythm} />
 
-              <div className="rounded-2xl border border-sky-300/12 bg-[#070E1E]/85 p-5 shadow-[0_18px_48px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-2xl border border-sky-200/16 bg-[#0F182B]/92 p-5 shadow-[0_14px_38px_rgba(2,6,23,0.48)] backdrop-blur-xl sm:p-6">
+                <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-300">
-                      52-WEEK CONTRIBUTION CADENCE
+                      YEARLY CODING CONSISTENCY
                     </p>
                     <h3 className="mt-0.5 font-display text-lg font-bold text-white">
-                      Annual Activity Heatmap
+                      52-Week Activity Heatmap
                     </h3>
+                    <p className="mt-1 text-xs text-slate-300">
+                      Each square is one day over the past year—brighter blue means more coding
+                      activity on that day.
+                    </p>
                   </div>
-                  <span className="font-mono-tabular text-xs text-slate-400">
-                    {profile.rhythm.totalCommitsAnalyzed.toLocaleString('en-US')} local-time commits analyzed
+                  <span className="font-mono-tabular text-xs text-slate-300">
+                    {profile.rhythm.totalCommitsAnalyzed.toLocaleString('en-US')} commits analyzed
                   </span>
                 </div>
 
@@ -744,43 +894,46 @@ export function DashboardPage() {
               </div>
             </section>
 
-            {/* F. COLLABORATION DNA & LEARNING VELOCITY TELEMETRY */}
+            {/* F. COLLABORATION & LEARNING TELEMETRY */}
             <section
-              aria-label="Collaboration DNA and Learning Velocity"
+              aria-label="Teamwork and Learning Speed"
               className="grid grid-cols-1 gap-4 md:grid-cols-2"
             >
-              <div className="rounded-2xl border border-emerald-400/18 bg-[#070E1E]/85 p-5 backdrop-blur-xl">
+              <div className="rounded-2xl border border-emerald-400/22 bg-[#0F182B]/92 p-5 backdrop-blur-xl">
                 <div className="flex items-center justify-between">
                   <span className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300">
-                    COLLABORATION DNA
+                    HOW THEY TEAM UP
                   </span>
                   <GitPullRequest className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 </div>
                 <h3 className="mt-1 font-display text-xl font-bold text-white">
                   {profile.collaboration.style}
                 </h3>
+                <p className="mt-1 text-xs text-slate-300">
+                  Tracks how often they contribute to other people’s projects and review code.
+                </p>
 
                 <div className="mt-4 grid grid-cols-2 gap-2.5 font-mono-tabular text-xs">
-                  <div className="rounded-xl bg-white/[0.03] p-3">
-                    <span className="block text-[10px] text-slate-400">External PRs</span>
+                  <div className="rounded-xl border border-white/[0.06] bg-[#14223B]/80 p-3">
+                    <span className="block text-[10px] text-slate-300">External PRs</span>
                     <span className="mt-0.5 block text-lg font-bold text-emerald-300">
                       {profile.collaboration.externalPrsMerged}
                     </span>
                   </div>
-                  <div className="rounded-xl bg-white/[0.03] p-3">
-                    <span className="block text-[10px] text-slate-400">PR Reviews</span>
+                  <div className="rounded-xl border border-white/[0.06] bg-[#14223B]/80 p-3">
+                    <span className="block text-[10px] text-slate-300">PR Reviews</span>
                     <span className="mt-0.5 block text-lg font-bold text-sky-300">
                       {profile.collaboration.prReviewsGiven}
                     </span>
                   </div>
-                  <div className="rounded-xl bg-white/[0.03] p-3">
-                    <span className="block text-[10px] text-slate-400">Collaborators</span>
+                  <div className="rounded-xl border border-white/[0.06] bg-[#14223B]/80 p-3">
+                    <span className="block text-[10px] text-slate-300">Collaborators</span>
                     <span className="mt-0.5 block text-lg font-bold text-white">
                       {profile.collaboration.uniqueCollaborators}
                     </span>
                   </div>
-                  <div className="rounded-xl bg-white/[0.03] p-3">
-                    <span className="block text-[10px] text-slate-400">External Repos</span>
+                  <div className="rounded-xl border border-white/[0.06] bg-[#14223B]/80 p-3">
+                    <span className="block text-[10px] text-slate-300">External Repos</span>
                     <span className="mt-0.5 block text-lg font-bold text-amber-300">
                       {profile.collaboration.externalReposCount}
                     </span>
@@ -788,25 +941,25 @@ export function DashboardPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-sky-400/18 bg-[#070E1E]/85 p-5 backdrop-blur-xl">
+              <div className="rounded-2xl border border-sky-400/22 bg-[#0F182B]/92 p-5 backdrop-blur-xl">
                 <div className="flex items-center justify-between">
                   <span className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-300">
-                    LEARNING VELOCITY
+                    TECH TOOLKIT
                   </span>
                   <Zap className="h-4 w-4 text-amber-300" aria-hidden="true" />
                 </div>
                 <h3 className="mt-1 font-display text-xl font-bold text-white">
-                  {profile.learningVelocity.totalUniqueTechs} Verified Technologies
+                  {profile.learningVelocity.totalUniqueTechs} Detected Technologies
                 </h3>
-                <p className="mt-1 text-xs text-slate-400">
-                  Extracted directly from dependency manifests, languages, and repository topics.
+                <p className="mt-1 text-xs text-slate-300">
+                  Real languages, libraries, and frameworks automatically found inside their code.
                 </p>
 
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {profile.learningVelocity.recentTechs.slice(0, 12).map((tech) => (
                     <span
                       key={tech}
-                      className="rounded-lg border border-sky-400/20 bg-sky-500/10 px-2.5 py-1 font-mono-tabular text-[11px] text-sky-100"
+                      className="rounded-lg border border-sky-300/25 bg-sky-500/12 px-2.5 py-1 font-mono-tabular text-[11px] text-sky-100"
                     >
                       {tech}
                     </span>
@@ -836,20 +989,24 @@ export function DashboardPage() {
             {/* I. PERSONALIZED IMPROVEMENT QUESTS PREVIEW */}
             {profile.improvementPlan.length > 0 && (
               <section
-                aria-label="Personalized Improvement Quests"
-                className="rounded-3xl border border-amber-400/20 bg-[#070E1E]/90 p-6 backdrop-blur-xl"
+                aria-label="Personalized Improvement Plan"
+                className="rounded-3xl border border-amber-400/25 bg-[#0F182B]/95 p-6 backdrop-blur-xl"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300">
-                      DORMANT GENE UPGRADES
+                      NEXT STEPS TO LEVEL UP
                     </p>
                     <h2 className="mt-0.5 font-display text-2xl font-bold text-white">
-                      Personalized Improvement Plan
+                      Simple Ways to Boost This Profile
                     </h2>
+                    <p className="mt-1 text-xs text-slate-300">
+                      Practical, beginner-friendly ideas that have the biggest impact on this
+                      GitHub profile.
+                    </p>
                   </div>
-                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 font-mono-tabular text-xs font-semibold text-emerald-200">
-                    {profile.improvementPlan.length} Actionable Quests
+                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/12 px-3 py-1 font-mono-tabular text-xs font-semibold text-emerald-200">
+                    {profile.improvementPlan.length} Suggestions
                   </span>
                 </div>
 
@@ -857,7 +1014,7 @@ export function DashboardPage() {
                   {profile.improvementPlan.slice(0, 3).map((quest) => (
                     <div
                       key={quest.id}
-                      className="rounded-2xl border border-white/10 bg-[#040915]/85 p-4"
+                      className="rounded-2xl border border-sky-200/14 bg-[#14223B]/85 p-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">

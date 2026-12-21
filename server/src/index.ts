@@ -10,6 +10,7 @@ import {
   optionalAuth,
   sanitizeRequestBody,
 } from './middleware/security.js';
+import { adminRouter } from './routes/admin.js';
 import { analyzeRouter } from './routes/analyze.js';
 import { authRouter } from './routes/auth.js';
 import { campusRouter } from './routes/campus.js';
@@ -43,7 +44,7 @@ export function createApp() {
     res.json({
       ok: true,
       service: 'devdna-api',
-      phase: 7,
+      phase: 8,
       db: getDbMode(),
       githubApi: env.githubToken ? 'graphql+rest' : 'public-rest',
       oauthEnabled: Boolean(env.githubOAuth),
@@ -65,6 +66,7 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/admin', adminRouter);
   app.use('/api/analyze', analyzeRouter);
   app.use('/api', profilesRouter);
   app.use('/api', campusRouter);
@@ -87,7 +89,7 @@ async function bootstrap() {
 
   const server = app.listen(env.port, () => {
     console.log(
-      `[DevDNA API] Phase 7 live on http://localhost:${env.port} (db=${getDbMode()}, github=${env.githubToken ? 'graphql+rest' : 'public-rest'})`,
+      `[DevDNA API] Live on http://localhost:${env.port} (db=${getDbMode()}, github=${env.githubToken ? 'graphql+rest' : 'public-rest'})`,
     );
   });
 

@@ -1,5 +1,7 @@
 import {
+  compareDnaProfiles,
   SAMPLE_GENOME_PRESETS,
+  type BattleResult,
   type DnaRenderData,
 } from '@devdna/shared';
 import {
@@ -114,6 +116,7 @@ export interface AuthUser {
   universitySlug: string;
   universityName: string;
   githubVerified: boolean;
+  role?: 'user' | 'admin';
   createdAt: string;
 }
 
@@ -122,7 +125,7 @@ export interface SignUpPayload {
   email: string;
   password: string;
   githubUsername: string;
-  universitySlug: string;
+  universitySlug?: string;
 }
 
 export interface LoginPayload {
@@ -457,6 +460,20 @@ export interface StartAnalysisFailure {
 
 export type StartAnalysisResponse = StartAnalysisResult | StartAnalysisFailure;
 
+export type LiveBattleResponse =
+  | {
+      ok: true;
+      battle: BattleResult;
+      bundleA: FullDeveloperBundle;
+      bundleB: FullDeveloperBundle;
+      source: 'live-github' | 'hybrid' | 'preview';
+    }
+  | {
+      ok: false;
+      code: string;
+      error: string;
+    };
+
 export interface DevDnaClient {
   mode: 'preview' | 'live';
   signUp: (payload: SignUpPayload) => Promise<AuthResponse>;
@@ -468,6 +485,7 @@ export interface DevDnaClient {
   searchUniversities: (query: string) => UniversityOption[];
   getPreviewGenomeForHandle: (username: string) => DnaRenderData;
   getFullProfile: (username: string, forceRefresh?: boolean) => Promise<FullDeveloperBundle>;
+  compareBattle: (handleA: string, handleB: string) => Promise<LiveBattleResponse>;
   startLiveAnalysis: (username: string, forceRefresh?: boolean) => Promise<StartAnalysisResponse>;
   getSseStreamUrl: (jobId: string) => string;
 }
@@ -482,8 +500,18 @@ export const devdnaClient: DevDnaClient = {
     const email = sanitizeText(payload.email, 254).toLowerCase();
     const password = payload.password;
     const gh = validateGithubUsername(payload.githubUsername);
-    const uni =
-      UNIVERSITIES.find((u) => u.slug === payload.universitySlug) ?? UNIVERSITIES[0];
+    const requestedUniSlug = (payload.universitySlug ?? '').trim().toLowerCase();
+    const fallbackIndependent =
+      UNIVERSITIES.find((u) => u.slug === 'independent-developer') ?? {
+        slug: 'independent-developer',
+        name: 'Independent Developer',
+        domain: 'github.com',
+        country: 'Global',
+        city: 'Remote',
+      };
+    const uni = requestedUniSlug
+      ? UNIVERSITIES.find((u) => u.slug === requestedUniSlug) ?? fallbackIndependent
+      : fallbackIndependent;
 
     if (fullName.length < 2) {
       return {
@@ -529,7 +557,7 @@ export const devdnaClient: DevDnaClient = {
           email,
           password,
           githubUsername: gh.cleaned,
-          universitySlug: uni.slug,
+          universitySlug: requestedUniSlug,
         }),
       },
       8000,
@@ -741,6 +769,99 @@ export const devdnaClient: DevDnaClient = {
     return getFullPreviewProfile(cleaned);
   },
 
+  async compareBattle(rawA: string, rawB: string): Promise<LiveBattleResponse> {
+    const checkA = validateGithubUsername(rawA);
+    if (!checkA.valid) {
+      return {
+        ok: false,
+        code: 'INVALID_USERNAME',
+        error: `Challenger A: ${checkA.error ?? 'Invalid GitHub handle.'}`,
+      };
+    }
+    const checkB = validateGithubUsername(rawB);
+    if (!checkB.valid) {
+      return {
+        ok: false,
+        code: 'INVALID_USERNAME',
+        error: `Challenger B: ${checkB.error ?? 'Invalid GitHub handle.'}`,
+      };
+    }
+    if (checkA.cleaned.toLowerCase() === checkB.cleaned.toLowerCase()) {
+      return {
+        ok: false,
+        code: 'SELF_BATTLE',
+        error: 'Choose two different GitHub handles to run a head-to-head DNA Battle.',
+      };
+    }
+
+    const aLower = checkA.cleaned.toLowerCase();
+    const bLower = checkB.cleaned.toLowerCase();
+    const eitherSynthetic =
+      SYNTHETIC_CAMPUS_HANDLES.has(aLower) || SYNTHETIC_CAMPUS_HANDLES.has(bLower);
+
+    const health = await getBackendHealth();
+
+    // When both handles are real GitHub accounts and backend is online, use live /api/battle/:a/:b
+    if (health.online && !eitherSynthetic) {
+      const liveRes = await fetchJsonWithTimeout<{
+        ok?: boolean;
+        battle?: BattleResult;
+        bundleA?: FullDeveloperBundle;
+        bundleB?: FullDeveloperBundle;
+        code?: string;
+        message?: string;
+      }>(
+        getLiveApiUrl(
+          `/api/battle/${encodeURIComponent(checkA.cleaned)}/${encodeURIComponent(checkB.cleaned)}`,
+        ),
+        { method: 'GET' },
+        28_000,
+      );
+
+      if (
+        liveRes.ok &&
+        liveRes.data?.ok &&
+        liveRes.data.battle &&
+        liveRes.data.bundleA &&
+        liveRes.data.bundleB
+      ) {
+        return {
+          ok: true,
+          battle: liveRes.data.battle,
+          bundleA: { ...liveRes.data.bundleA, source: 'live-github' },
+          bundleB: { ...liveRes.data.bundleB, source: 'live-github' },
+          source: 'live-github',
+        };
+      }
+
+      // Surface real GitHub errors (404 user not found, 422 empty repos, 429 rate limit)
+      if (!liveRes.networkError && liveRes.data && !liveRes.data.ok) {
+        return {
+          ok: false,
+          code: liveRes.data.code ?? 'BATTLE_ERROR',
+          error: liveRes.data.message ?? 'Could not sequence one of the GitHub profiles.',
+        };
+      }
+    }
+
+    // Hybrid (real GitHub + synthetic campus preset) or offline preview fallback
+    const [bundleA, bundleB] = await Promise.all([
+      devdnaClient.getFullProfile(checkA.cleaned),
+      devdnaClient.getFullProfile(checkB.cleaned),
+    ]);
+    const battle = compareDnaProfiles(bundleA.profile, bundleB.profile);
+    const hasLive = bundleA.source === 'live-github' || bundleB.source === 'live-github';
+    const bothLive = bundleA.source === 'live-github' && bundleB.source === 'live-github';
+
+    return {
+      ok: true,
+      battle,
+      bundleA,
+      bundleB,
+      source: bothLive ? 'live-github' : hasLive ? 'hybrid' : 'preview',
+    };
+  },
+
   async startLiveAnalysis(
     username: string,
     forceRefresh = false,
@@ -792,5 +913,136 @@ export const devdnaClient: DevDnaClient = {
 
   getSseStreamUrl(jobId: string): string {
     return getLiveApiUrl(`/api/analyze/${encodeURIComponent(jobId)}/stream`);
+  },
+};
+
+/* ==========================================================================
+   Phase 8 Admin Moderation API Client (strictly backend-enforced RBAC)
+   ========================================================================== */
+
+export interface AdminOverviewResponse {
+  ok: true;
+  telemetry: {
+    dbMode: 'mongodb' | 'memory';
+    githubApi: 'graphql+rest' | 'public-rest';
+    oauthEnabled: boolean;
+    aiCoachEnabled: boolean;
+    totalDevelopers: number;
+    hiddenDevelopers: number;
+    totalUsers: number;
+    totalUniversities: number;
+    totalBattles: number;
+    populationObservations: number;
+  };
+  developers: Array<{
+    username: string;
+    displayName: string;
+    universityName: string;
+    universitySlug: string;
+    devScore: number;
+    rarityTier: string;
+    primaryLanguage: string;
+    source: string;
+    hidden: boolean;
+    analyzedAt: string;
+  }>;
+  users: AuthUser[];
+  universities: UniversityOption[];
+  recentBattles: Array<{
+    challengerA: string;
+    challengerB: string;
+    scoreA: number;
+    scoreB: number;
+    winner: 'a' | 'b' | 'tie';
+    compatibilityScore: number;
+    createdAt: string;
+  }>;
+}
+
+export interface AdminApiError {
+  ok: false;
+  code: string;
+  message: string;
+  status: number;
+}
+
+export const adminApi = {
+  async getOverview(): Promise<AdminOverviewResponse | AdminApiError> {
+    const res = await fetchJsonWithTimeout<AdminOverviewResponse | AdminApiError>(
+      getLiveApiUrl('/api/admin/overview'),
+      { method: 'GET' },
+      8000,
+    );
+    if (res.networkError) {
+      return {
+        ok: false,
+        code: 'BACKEND_OFFLINE',
+        message: 'Express API server is unreachable. Start the server (`npm run dev:server`) to use the Admin Console.',
+        status: 0,
+      };
+    }
+    if (res.ok && res.data && res.data.ok) return res.data;
+    return {
+      ok: false,
+      code: (res.data && !res.data.ok ? res.data.code : 'FORBIDDEN') || 'FORBIDDEN',
+      message:
+        (res.data && !res.data.ok ? res.data.message : null) ??
+        'Admin privileges required.',
+      status: res.status,
+    };
+  },
+
+  async setDeveloperVisibility(
+    username: string,
+    hidden: boolean,
+  ): Promise<{ ok: boolean; message?: string }> {
+    const res = await fetchJsonWithTimeout<{ ok?: boolean; message?: string }>(
+      getLiveApiUrl(`/api/admin/developers/${encodeURIComponent(username)}/visibility`),
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ hidden }),
+      },
+      8000,
+    );
+    return { ok: Boolean(res.ok && res.data?.ok), message: res.data?.message };
+  },
+
+  async deleteDeveloper(username: string): Promise<{ ok: boolean; message?: string }> {
+    const res = await fetchJsonWithTimeout<{ ok?: boolean; message?: string }>(
+      getLiveApiUrl(`/api/admin/developers/${encodeURIComponent(username)}`),
+      { method: 'DELETE' },
+      8000,
+    );
+    return { ok: Boolean(res.ok && res.data?.ok), message: res.data?.message };
+  },
+
+  async reanalyzeDeveloper(username: string): Promise<{ ok: boolean; message?: string }> {
+    const res = await fetchJsonWithTimeout<{ ok?: boolean; message?: string }>(
+      getLiveApiUrl(`/api/admin/reanalyze/${encodeURIComponent(username)}`),
+      { method: 'POST' },
+      20_000,
+    );
+    return { ok: Boolean(res.ok && res.data?.ok), message: res.data?.message };
+  },
+
+  async addUniversity(payload: {
+    name: string;
+    slug: string;
+    domain: string;
+    city: string;
+    country: string;
+    featured?: boolean;
+  }): Promise<{ ok: boolean; message?: string }> {
+    const res = await fetchJsonWithTimeout<{ ok?: boolean; message?: string }>(
+      getLiveApiUrl('/api/admin/universities'),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      8000,
+    );
+    return { ok: Boolean(res.ok && res.data?.ok), message: res.data?.message };
   },
 };

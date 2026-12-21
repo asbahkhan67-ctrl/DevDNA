@@ -46,13 +46,20 @@ export function scoreLanguageGenome(
 
     const entries = Object.entries(repo.languages ?? {});
     if (entries.length === 0 && repo.primaryLanguage) {
-      entries.push([repo.primaryLanguage, Math.max(1000, repo.diskUsageKb * 500)]);
+      // Conservative logarithmic estimate when exact Linguist byte breakdown isn't available,
+      // preventing asset/binary-heavy small repos (JARs, screenshots, PDFs) from inflating a language.
+      const conservativeBytes = Math.round(
+        Math.min(18_000, 1200 + Math.log1p(Math.max(0, repo.diskUsageKb)) * 2200),
+      );
+      entries.push([repo.primaryLanguage, conservativeBytes]);
     }
 
-    for (const [lang, bytes] of entries) {
-      if (bytes <= 0) continue;
-      weightedAll.set(lang, (weightedAll.get(lang) ?? 0) + bytes * recencyWeight);
-      rawBytesAll.set(lang, (rawBytesAll.get(lang) ?? 0) + bytes);
+    for (const [lang, rawBytes] of entries) {
+      if (rawBytes <= 0) continue;
+      // Cap single-repo outlier dumps (e.g., generated/vendored files) while preserving true multi-repo dominance
+      const effectiveBytes = Math.min(rawBytes, 400_000);
+      weightedAll.set(lang, (weightedAll.get(lang) ?? 0) + effectiveBytes * recencyWeight);
+      rawBytesAll.set(lang, (rawBytesAll.get(lang) ?? 0) + rawBytes);
       const prevYear = firstSeen.get(lang);
       if (prevYear === undefined || createdYear < prevYear) {
         firstSeen.set(lang, createdYear);

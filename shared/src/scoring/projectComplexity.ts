@@ -12,6 +12,7 @@ import { clamp, estimatePercentile, logScore, round1, scoreToGrade } from './mat
 export interface ProjectComplexityOutput {
   pciBreakdown: GeneBreakdown;
   topRepos: ScoredRepo[];
+  scoredRepos: ScoredRepo[];
   allScoredReposCount: number;
   repoCountsByTier: Record<RepoTier, number>;
   avgReadmeQuality: number;
@@ -195,6 +196,7 @@ export function scoreProjectComplexity(
             ],
     },
     topRepos: scored.slice(0, 8),
+    scoredRepos: scored.slice(0, 30),
     allScoredReposCount: scored.length,
     repoCountsByTier,
     avgReadmeQuality,

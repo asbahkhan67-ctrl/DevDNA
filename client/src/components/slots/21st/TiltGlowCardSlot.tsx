@@ -69,9 +69,9 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /**
- * 21st.dev LIVE Component — 3D Animated Tilt & Dynamic Glow Card (themeocean, ID: 44838)
- * Zero-re-render RAF CSS-variable 3D tilt + cursor-tracked neon border glow + floating Z layers,
- * restyled to DevDNA Bioluminescent Genome Lab tokens.
+ * Refined DevDNA Elevated Surface Card (adapted from 21st.dev TiltGlowCardSlot ID: 44838).
+ * Replaces aggressive 3D rocking and over-bright cursor flashlights with crisp micro-elevation,
+ * whisper-soft top-edge specular polish, and subtle accent border illumination.
  */
 export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
   function TiltGlowCardSlot(
@@ -88,14 +88,14 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
       padding = 'md',
       className,
       contentClassName,
-      maxTilt = 6,
-      perspective = 1000,
-      scale = 1.018,
-      glowSize = 340,
-      glowColor = '#8B5CF6',
-      accentColor = '#22D3EE',
-      disableTilt = false,
-      disableGlow = false,
+      maxTilt = 2,
+      perspective = 1200,
+      scale = 1.004,
+      glowSize = 240,
+      glowColor = '#38BDF8',
+      accentColor = '#38BDF8',
+      disableTilt = true,
+      disableGlow = true,
       style,
       onFocus,
       onBlur,
@@ -251,31 +251,39 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
 
     const glowVisible = !disableGlow && (active || focused);
     const tiltActive = active && !disableTilt && !reduceMotion;
+    const isElevated = active || focused;
     const Tag = as as ElementType;
     const Heading = `h${headingLevel}` as ElementType;
     const hasHeader = Boolean(title || subtitle || icon || badge);
     const split = layout === 'split';
 
     const lift = (px: number): CSSProperties => ({
-      transform: `translateZ(${tiltActive ? px : 0}px)`,
-      transition: 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+      transform: tiltActive ? `translateZ(${Math.min(px, 10)}px)` : 'none',
+      transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
     });
 
     const spotlight = accentColor
-      ? `radial-gradient(circle at 42% 42%, ${mix(glowColor, 22)}, transparent 62%), radial-gradient(circle at 66% 66%, ${mix(accentColor, 18)}, transparent 60%)`
-      : `radial-gradient(circle, ${mix(glowColor, 22)}, transparent 68%)`;
+      ? `radial-gradient(circle at 50% 50%, ${mix(accentColor, 7)}, transparent 65%)`
+      : `radial-gradient(circle, ${mix(glowColor, 7)}, transparent 68%)`;
 
     const edgeLight = accentColor
-      ? `radial-gradient(circle at 45% 45%, ${mix(glowColor, 92)}, ${mix(accentColor, 65)} 45%, transparent 70%)`
-      : `radial-gradient(circle, ${mix(glowColor, 92)}, transparent 70%)`;
+      ? `radial-gradient(circle at 50% 50%, ${mix(accentColor, 42)}, transparent 70%)`
+      : `radial-gradient(circle, ${mix(glowColor, 42)}, transparent 70%)`;
 
     const followCursor =
       'translate3d(calc(var(--mx, 0) * 1px - 50%), calc(var(--my, 0) * 1px - 50%), 0)';
 
+    const borderTint = accentColor || glowColor;
     const cardStyle: CSSProperties = {
-      transform: `perspective(${perspective}px) rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)) scale3d(var(--s, 1), var(--s, 1), 1)`,
-      boxShadow:
-        'calc(var(--ry, 0) * -2px) calc(var(--rx, 0) * 2px + 18px) 42px -18px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.06)',
+      transform: tiltActive
+        ? `perspective(${perspective}px) rotateX(calc(var(--rx, 0) * 1deg)) rotateY(calc(var(--ry, 0) * 1deg)) scale3d(var(--s, 1), var(--s, 1), 1)`
+        : isElevated && !reduceMotion
+          ? 'translate3d(0, -2px, 0)'
+          : 'translate3d(0, 0, 0)',
+      borderColor: isElevated ? mix(borderTint, 34) : undefined,
+      boxShadow: isElevated
+        ? `0 16px 36px -14px rgba(2, 6, 23, 0.78), 0 0 0 1px ${mix(borderTint, 12)}, inset 0 1px 0 0 rgba(255, 255, 255, 0.1)`
+        : '0 10px 26px -14px rgba(2, 6, 23, 0.62), inset 0 1px 0 0 rgba(255, 255, 255, 0.06)',
       ...style,
     };
 
@@ -296,19 +304,20 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
           onBlur={handleBlur}
           style={cardStyle}
           className={cn(
-            'relative isolate h-full w-full rounded-2xl border border-white/[0.09] text-[#F0F2FA] outline-none [transform-style:preserve-3d]',
-            active && '[will-change:transform]',
+            'relative isolate h-full w-full rounded-2xl border border-sky-200/[0.15] text-[#F1F5F9] outline-none transition-[transform,border-color,box-shadow] duration-200 ease-out',
+            tiltActive && '[transform-style:preserve-3d] [will-change:transform]',
           )}
         >
-          {/* Surface & cursor spotlight */}
+          {/* Crisp elevated midnight-slate surface with subtle top sheen */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] bg-[#0D0E1B]/90 backdrop-blur-xl"
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] bg-[#0F182B]/92 backdrop-blur-xl"
           >
-            <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/[0.04] to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/18 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/[0.035] to-transparent" />
             {!disableGlow && (
               <div
-                className="absolute left-0 top-0 rounded-full transition-opacity duration-500 ease-out"
+                className="absolute left-0 top-0 rounded-full transition-opacity duration-300 ease-out"
                 style={{
                   width: glowSize,
                   height: glowSize,
@@ -320,11 +329,11 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
             )}
           </div>
 
-          {/* Cursor-tracked neon border glow */}
+          {/* Optional restrained border sheen */}
           {!disableGlow && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-px overflow-hidden rounded-[inherit] p-px transition-opacity duration-500 ease-out"
+              className="pointer-events-none absolute -inset-px overflow-hidden rounded-[inherit] p-px transition-opacity duration-300 ease-out"
               style={{
                 opacity: glowVisible ? 1 : 0,
                 WebkitMask:
@@ -336,8 +345,8 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
               <span
                 className="absolute left-0 top-0 block rounded-full"
                 style={{
-                  width: glowSize * 0.8,
-                  height: glowSize * 0.8,
+                  width: glowSize * 0.75,
+                  height: glowSize * 0.75,
                   transform: followCursor,
                   background: edgeLight,
                 }}
@@ -348,7 +357,8 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
           {/* Content layers */}
           <div
             className={cn(
-              'relative flex h-full flex-col [transform-style:preserve-3d]',
+              'relative flex h-full flex-col',
+              tiltActive && '[transform-style:preserve-3d]',
               PADDING[padding],
             )}
           >
@@ -361,13 +371,13 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
               )}
             >
               {hasHeader && (
-                <header className="min-w-0" style={lift(28)}>
+                <header className="min-w-0" style={lift(10)}>
                   {(icon || badge) && (
                     <div className="mb-3.5 flex items-start justify-between gap-3">
                       {icon ? (
                         <span
                           aria-hidden="true"
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#15172A] text-cyan-300"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-200/15 bg-[#162238] text-sky-300"
                         >
                           {icon}
                         </span>
@@ -375,7 +385,7 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
                         <span />
                       )}
                       {badge && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/30 bg-violet-500/15 px-2.5 py-1 font-mono-tabular text-[11px] font-medium text-violet-200">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/30 bg-sky-500/15 px-2.5 py-1 font-mono-tabular text-[11px] font-medium text-sky-200">
                           {badge}
                         </span>
                       )}
@@ -384,13 +394,13 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
                   {title && (
                     <Heading
                       id={titleId}
-                      className="font-display text-lg font-semibold tracking-tight text-[#F0F2FA]"
+                      className="font-display text-lg font-semibold tracking-tight text-[#F8FAFC]"
                     >
                       {title}
                     </Heading>
                   )}
                   {subtitle && (
-                    <p className="mt-1 text-xs leading-relaxed text-[#98A0BE]">
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#CBD5E1]">
                       {subtitle}
                     </p>
                   )}
@@ -398,7 +408,7 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
               )}
 
               {children && (
-                <div className={cn('min-w-0', contentClassName)} style={lift(16)}>
+                <div className={cn('min-w-0', contentClassName)} style={lift(6)}>
                   {children}
                 </div>
               )}
@@ -406,8 +416,8 @@ export const TiltGlowCardSlot = forwardRef<HTMLElement, TiltGlowCardSlotProps>(
 
             {footer && (
               <footer
-                className="mt-5 border-t border-white/[0.08] pt-4"
-                style={lift(22)}
+                className="mt-5 border-t border-sky-200/[0.1] pt-4"
+                style={lift(8)}
               >
                 {footer}
               </footer>

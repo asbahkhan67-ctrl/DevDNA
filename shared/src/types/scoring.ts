@@ -128,6 +128,7 @@ export interface DnaProfile {
   };
   complexity: {
     topRepos: ScoredRepo[];
+    scoredRepos?: ScoredRepo[];
     allScoredReposCount: number;
     repoCountsByTier: Record<RepoTier, number>;
     avgReadmeQuality: number;
